@@ -70,7 +70,8 @@ Variables cargadas: `PYTHON_VERSION=3.12.7`, `ENVIRONMENT=production`,
 en el repositorio).
 
 > 🔄 **La demo nunca se ve vacía.** Con `DEMO_AUTO_REFRESH=true`, cada arranque
-> corre las fechas del tenant de demostración hasta **hoy** (rutas de hoy,
+> y cada medianoche local (`America/Caracas`) corre las fechas del tenant de
+> demostración hasta **hoy** (rutas de hoy,
 > escaneos "hace un momento", licencia vigente) sin tocar ids, cantidades ni los
 > QR ya impresos. Solo actúa sobre la empresa demo (licencia
 > `RUTA-4F7Q-2MX9-BN38`); los datos de un cliente real jamás se modifican.
@@ -179,10 +180,15 @@ En la app instalada:
   Antes de vender, elija una de estas dos opciones y pruébela:
   1. **Supabase Pro** (~25 USD/mes): copias diarias automáticas con retención
      de 7 días. Es la opción más simple y la recomendada para producción.
-  2. **`pg_dump` programado** desde un PC con PostgreSQL instalado:
-     `pg_dump "<DATABASE_URL>" --no-owner --no-privileges -Fc -f rutascan-AAAAMMDD.dump`.
-     Guarde el archivo fuera del repositorio (contiene datos de clientes) y
-     pruebe la restauración al menos una vez.
+  2. **`pg_dump` programado** desde un PC con PostgreSQL instalado. Use la
+     conexión directa o el *session pooler* (puerto 5432), no el transaction
+     pooler (6543). En la cadena cambie `postgresql+psycopg2://` por
+     `postgresql://` (pg_dump no entiende el sufijo de SQLAlchemy):
+     `pg_dump "postgresql://..." --no-owner --no-privileges -Fc -f rutascan-AAAAMMDD.dump`.
+     Use un rol con lectura de todo el esquema (el dueño `postgres` es lo más
+     simple; `rutascan_app` es limitado). Guarde el archivo fuera del
+     repositorio (contiene datos de clientes) y pruebe la restauración:
+     `pg_restore --no-owner --no-privileges -d <base_de_prueba> rutascan-AAAAMMDD.dump`.
   El repositorio es público: **nunca** suba respaldos, `CLAVES.txt`, keystores
   ni variables de entorno. Si quiere el código privado, cambie la visibilidad
   del repositorio en GitHub; Render sigue desplegando igual.

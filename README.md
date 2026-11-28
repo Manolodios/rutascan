@@ -49,9 +49,9 @@ publicar actualizaciones, respalde `mobile/android/keystore/` y
 - **Actualizar:** cada `git push` a `main` reconstruye el sitio solo (~2 min).
   Guía completa y detalles: `docs/DESPLIEGUE-NUBE.md`.
 - **La demo nunca se ve vacía:** la instancia tiene `DEMO_AUTO_REFRESH=true`, así
-  que al arrancar corre las fechas del tenant demo hasta hoy (rutas de hoy,
-  escaneos recientes, licencia vigente). Solo toca la empresa de demostración,
-  nunca a un cliente real. A mano:
+  que al arrancar y cada medianoche local corre las fechas del tenant demo hasta
+  hoy (rutas de hoy, escaneos recientes, licencia vigente). Solo toca la empresa
+  de demostración, nunca a un cliente real. A mano:
   `cd backend && python -m scripts.refrescar_demo`.
 
 ## 📸 Capturas
@@ -197,7 +197,7 @@ Pruebas:
 
 ```bash
 # desde backend/
-python -m pytest -q                      # 65 pruebas unitarias/integración
+python -m pytest -q                      # 73 pruebas unitarias/integración
 PYTHONPATH=. python -m scripts.smoke_test  # E2E con TestClient (SQLite)
 ```
 
