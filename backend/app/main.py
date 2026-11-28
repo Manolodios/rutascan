@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
+from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import sqlalchemy as sa
 from fastapi import FastAPI
@@ -56,6 +59,31 @@ def _initialize_database(settings) -> None:
             raise
 
 
+def _seconds_until_next_midnight(tz_name: str, now: datetime | None = None) -> float:
+    """Segundos hasta la próxima medianoche en la zona horaria de la empresa."""
+    tz = ZoneInfo(tz_name)
+    current = now.astimezone(tz) if now is not None else datetime.now(tz)
+    tomorrow = (current + timedelta(days=1)).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+    return max(1.0, (tomorrow - current).total_seconds())
+
+
+async def _demo_refresh_loop(tz_name: str) -> None:
+    """Mantiene la demo al día aunque el servicio no se reinicie."""
+    while True:
+        await asyncio.sleep(_seconds_until_next_midnight(tz_name))
+        try:
+            from app.db.init_db import refresh_demo_dates  # local import
+
+            moved = await asyncio.to_thread(refresh_demo_dates)
+            if moved:
+                logger.info("Demo refrescada automaticamente: %d dia(s).", moved)
+        except Exception:
+            logger.exception("No se pudo refrescar la demo automaticamente")
+            await asyncio.sleep(3600)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
@@ -67,7 +95,19 @@ async def lifespan(app: FastAPI):
             "(p.ej. Upstash gratis) para persistencia real."
         )
     _initialize_database(settings)
-    yield
+    demo_task = None
+    if settings.demo_auto_refresh:
+        demo_task = asyncio.create_task(_demo_refresh_loop(settings.report_timezone))
+        logger.info(
+            "Demo: refresco automatico diario activo (%s).", settings.report_timezone
+        )
+    try:
+        yield
+    finally:
+        if demo_task is not None:
+            demo_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await demo_task
 
 
 def _json_error(status_code: int, message: str, code: str | None = None, **extra) -> JSONResponse:
