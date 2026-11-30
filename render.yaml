@@ -2,9 +2,10 @@
 # ---------------------------------------------------------------------------
 # Uso: Render Dashboard -> "New +" -> "Blueprint" -> elegir este repositorio.
 # Render lee este archivo y crea el servicio web automaticamente. Solo pedira
-# dos valores en pantalla:
+# tres valores en pantalla:
 #   - DATABASE_URL      : la cadena de conexion de Supabase (Session pooler)
 #   - PLATFORM_API_KEY  : la clave de plataforma (ver CLAVES.txt)
+#   - REDIS_URL         : la URL interna del Key Value de Render (redis://...)
 #
 # El panel web ya viene compilado en ./web (WEB_DIR=../web), asi el build en la
 # nube no depende de Node.js. Guia paso a paso: docs/DESPLIEGUE-NUBE.md
@@ -31,6 +32,11 @@ services:
         sync: false          # pegar RS-PLAT-... (CLAVES.txt)
       - key: DATABASE_URL
         sync: false          # pegar la URI de Supabase (Session pooler)
+      - key: REDIS_URL
+        # Key Value interno de Render (redis://red-...:6379). Sin esto la app
+        # usa memoria volatil: los limites de login y las revocaciones se
+        # pierden al reiniciar.
+        sync: false
       - key: SEED_DEMO_DATA
         value: "true"
       - key: DEMO_READ_ONLY

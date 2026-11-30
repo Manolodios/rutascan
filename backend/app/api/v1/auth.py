@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 import sqlalchemy as sa
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -11,7 +11,6 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.cache import (
-    cache,
     check_rate_limit,
     register_failed_attempt,
     reset_rate_limit,
@@ -25,7 +24,6 @@ from app.core.security import (
     create_refresh_token,
     decode_token,
     hash_pin,
-    token_seconds_remaining,
     verify_pin,
 )
 from app.db.session import get_db
@@ -33,6 +31,7 @@ from app.models.company import Company
 from app.models.enums import Role, SecurityEventType
 from app.models.security_event import SecurityEvent
 from app.models.user import User
+from app.services.token_revocation import is_token_revoked, revoke_token
 from app.schemas.auth import (
     ChangePinRequest,
     CompanyPublic,
@@ -53,6 +52,13 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 def _error(status_code: int, message: str, code: str, **extra) -> HTTPException:
     return HTTPException(status_code=status_code, detail={"detail": message, "code": code, **extra})
+
+
+def _token_expiry(claims: dict) -> datetime | None:
+    exp = claims.get("exp")
+    if not exp:
+        return None
+    return datetime.fromtimestamp(int(exp), tz=timezone.utc)
 
 
 def _client_ip(request: Request) -> str:
@@ -206,7 +212,7 @@ def refresh(payload: RefreshRequest, request: Request, db: Session = Depends(get
         raise _error(401, "Refresh token inválido o vencido.", "INVALID_REFRESH_TOKEN") from exc
 
     jti = claims.get("jti")
-    if jti and cache.get(f"revoked:{jti}"):
+    if is_token_revoked(db, jti):
         raise _error(401, "Sesión revocada.", "TOKEN_REVOKED")
 
     try:
@@ -225,9 +231,9 @@ def refresh(payload: RefreshRequest, request: Request, db: Session = Depends(get
             raise LicenseError(403, "CROSS_TENANT", "La licencia no corresponde al usuario.")
         licensing.assert_subscription_valid(company)
 
-    # Rotate: burn the old refresh jti.
+    # Rotate: burn the old refresh jti (durable, not only in Redis).
     if jti:
-        cache.set(f"revoked:{jti}", "1", token_seconds_remaining(claims))
+        revoke_token(db, jti, _token_expiry(claims))
 
     license_out = (
         LicenseStatusOut(**licensing.license_snapshot(db, company)) if company else None
@@ -241,14 +247,12 @@ def logout(
     payload: LogoutRequest,
     request: Request,
     user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> Message:
     if payload.refresh_token:
         try:
             claims = decode_token(payload.refresh_token, expected_type="refresh")
-            if claims.get("jti"):
-                cache.set(
-                    f"revoked:{claims['jti']}", "1", token_seconds_remaining(claims)
-                )
+            revoke_token(db, claims.get("jti"), _token_expiry(claims))
         except TokenError:
             pass
 
@@ -256,12 +260,7 @@ def logout(
     if auth_header.lower().startswith("bearer "):
         try:
             access_claims = decode_token(auth_header[7:], expected_type="access")
-            if access_claims.get("jti"):
-                cache.set(
-                    f"revoked:{access_claims['jti']}",
-                    "1",
-                    token_seconds_remaining(access_claims),
-                )
+            revoke_token(db, access_claims.get("jti"), _token_expiry(access_claims))
         except TokenError:
             pass
 

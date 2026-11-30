@@ -20,6 +20,7 @@ from app.models.enums import Role, SecurityEventType
 from app.models.user import User
 from app.services import licensing
 from app.services.audit import PendingSecurityEvent, persist_security_events
+from app.services.token_revocation import is_token_revoked
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -64,7 +65,7 @@ def get_current_user(
     except TokenError as exc:
         raise _http_error(401, "Token inválido o vencido.", "INVALID_TOKEN") from exc
 
-    if cache.get(f"revoked:{claims.get('jti')}"):
+    if is_token_revoked(db, claims.get("jti")):
         raise _http_error(401, "Sesión revocada.", "TOKEN_REVOKED")
 
     try:

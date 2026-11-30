@@ -35,6 +35,7 @@ mobile/.flutter-plugins-dependencies
 # mobile/pubspec.lock SI se versiona: fija las versiones de los plugins con las
 # que se compilo el APK (las apps si deben fijar su lockfile).
 mobile/android/.gradle/
+mobile/android/.kotlin/
 mobile/android/app/debug/
 mobile/android/app/profile/
 mobile/android/app/release/

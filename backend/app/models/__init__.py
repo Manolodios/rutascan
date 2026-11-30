@@ -14,6 +14,7 @@ from app.models.enums import (
 )
 from app.models.pod import PodFile
 from app.models.product import Product
+from app.models.revoked_token import RevokedToken
 from app.models.route import Route, RouteDetail
 from app.models.security_event import SecurityEvent
 from app.models.truck import Truck
@@ -26,6 +27,7 @@ __all__ = [
     "Device",
     "Product",
     "PodFile",
+    "RevokedToken",
     "Route",
     "RouteDetail",
     "SecurityEvent",
