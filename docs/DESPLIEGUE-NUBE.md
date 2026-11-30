@@ -106,6 +106,9 @@ Comprobaciones realizadas el 17/10/2026 y reverificadas el 18/11/2026
 | `GET /api/v1/admin/dashboard/summary` | `200` — 3 rutas del día, 4 camiones, 30 entregas asignadas (11 entregadas, 2 rechazos), 36,7 % |
 | `GET /api/v1/admin/license` | `200` — `RUTA-4F7Q-2MX9-BN38`, ACTIVA (vencimiento renovado por la demo) |
 
+**Pruebas automatizadas:** 79 en verde (30/11/2026), incluidas las de
+revocación durable de tokens.
+
 ## Parte 4 - El celular
 
 El APK se descarga directo de la nube. Hay dos versiones, según el teléfono
@@ -140,6 +143,15 @@ En la app instalada:
 2. Escriba `https://rutascan.onrender.com` y guarde (o **Ajustes → Cambiar
    dirección**).
 3. Inicie sesión con un usuario DRIVER (`20148379` / `3456`).
+
+> **Probado en emulador (30/11/2026):** Android 33 x86_64, login de admin y
+> conductor, ruta, escaneo manual, firma y cola offline. La cámara virtual del
+> emulador no abre (`genericError`); en el teléfono real use la cámara. El APK
+> arm64 firmado sigue pendiente de probar en un teléfono físico.
+>
+> **La demo pública es de solo lectura en producción.** Para probar escrituras
+> (entregas, evidencias), cree una empresa de prueba con
+> `POST /api/v1/platform/companies` y use su licencia; no use la licencia demo.
 
 > Los APK viajan al servidor **dentro del repositorio** (`uploads/` en la raíz
 > del proyecto). En Render la variable `UPLOAD_DIR=../uploads` apunta a esa
@@ -176,22 +188,29 @@ En la app instalada:
 
 - **Supabase pausa** proyectos gratuitos tras ~7 días sin uso. Si pasa, entre a
   supabase.com y pulse **Restore**; no se pierden datos.
-- **Respaldos: el plan gratuito de Supabase no incluye copias automáticas.**
-  Antes de vender, elija una de estas dos opciones y pruébela:
-  1. **Supabase Pro** (~25 USD/mes): copias diarias automáticas con retención
-     de 7 días. Es la opción más simple y la recomendada para producción.
-  2. **`pg_dump` programado** desde un PC con PostgreSQL instalado. Use la
-     conexión directa o el *session pooler* (puerto 5432), no el transaction
-     pooler (6543). En la cadena cambie `postgresql+psycopg2://` por
-     `postgresql://` (pg_dump no entiende el sufijo de SQLAlchemy):
-     `pg_dump "postgresql://..." --no-owner --no-privileges -Fc -f rutascan-AAAAMMDD.dump`.
-     Use un rol con lectura de todo el esquema (el dueño `postgres` es lo más
-     simple; `rutascan_app` es limitado). Guarde el archivo fuera del
-     repositorio (contiene datos de clientes) y pruebe la restauración:
-     `pg_restore --no-owner --no-privileges -d <base_de_prueba> rutascan-AAAAMMDD.dump`.
-  El repositorio es público: **nunca** suba respaldos, `CLAVES.txt`, keystores
-  ni variables de entorno. Si quiere el código privado, cambie la visibilidad
-  del repositorio en GitHub; Render sigue desplegando igual.
+- **Respaldos: implementados y probados (30/11/2026).** El plan gratuito de
+  Supabase no incluye copias automáticas. En este PC quedó:
+  1. `tools/respaldo_rutascan.ps1`: `pg_dump` 17.7 contra el *session pooler*
+     (puerto 5432), comprime y cifra con 7z (`-mhe=on`), verifica el archivo,
+     guarda el SHA-256 y aplica retención de 8 copias. La contraseña del
+     respaldo se lee de `CLAVES.txt` (`RESPALDO_BD_PASSWORD`); sin ese archivo
+     no se puede crear ni restaurar.
+  2. Tarea de Windows **RutaScan - Respaldo semanal**, domingos 20:00. Se
+     ejecutó manualmente con resultado 0; el registro está en
+     `Documents\RutaScan-Backups\respaldo.log`.
+  3. Restauración probada: se descifró el `.7z`, se restauró en PostgreSQL 17.7
+     local y coincidieron las 12 tablas (258 entregas, 159 líneas, 25 rutas,
+     6 usuarios). Para repetirla:
+     `7zr x -p<clave> rutascan-AAAAMMDD.7z -o<destino>`, luego
+     `pg_restore --no-owner --no-privileges -d <base_de_prueba> <archivo>.dump`.
+  4. El script copia automáticamente el `.7z` y su SHA-256 a
+     `OneDrive\RutaScan-Backups` (misma retención de 8) cuando OneDrive está
+     configurado. Los originales quedan en `Documents\RutaScan-Backups`.
+  **Supabase Pro** (~25 USD/mes) sigue siendo la opción más simple si prefiere
+  copias diarias administradas. El repositorio es público: **nunca**
+  suba respaldos, `CLAVES.txt`, keystores ni variables de entorno. Si quiere el
+  código privado, cambie la visibilidad del repositorio en GitHub; Render sigue
+  desplegando igual.
 - **Si Supabase bloquea conexiones nuevas** (error `ECIRCUITBREAKER` en los
   registros de Render, normalmente tras cambiar la contraseña de la base), la
   API ya no se cae: arranca en modo degradado (`/health` responde
@@ -208,8 +227,12 @@ En la app instalada:
   px): sobreviven a reinicios y despliegues de Render. El APK también queda,
   porque viene del repositorio. Los datos (empresa, usuarios, escaneos) viven
   en Supabase y no se pierden.
-- **Sin Redis**: `cache_backend` queda en `memory` (suficiente para la demo). El
-  rate-limit del login funciona igual.
+- **Redis (Render Key Value)**: `rutascan-cache` en virginia, plan free,
+  `noeviction`. El plan free **no persiste**, así que la revocación de tokens
+  tiene su fuente de verdad en Postgres (`revoked_tokens`) y Redis solo acelera.
+  Probado en producción el 30/11/2026: tras vaciar Redis, un access token y su
+  refresh token revocados siguen dando `401`. `/health` reporta
+  `cache_backend`.
 - No hay claves en el repositorio: `SECRET_KEY` la genera Render y los dos
   secretos se cargan como variables de entorno.
 
