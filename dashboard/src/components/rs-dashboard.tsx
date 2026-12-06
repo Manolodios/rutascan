@@ -3,6 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { OnboardingCard } from "@/components/onboarding-card";
 import { RsActivity } from "@/components/rs-activity";
 import { RsLicenseCard } from "@/components/rs-license-card";
+import { RsRoutesStatus } from "@/components/rs-routes-status";
 import { RsStats } from "@/components/rs-stats";
 import { RsTrucksTable } from "@/components/rs-trucks-table";
 import { RsWeeklyChart } from "@/components/rs-weekly-chart";
@@ -77,6 +78,7 @@ export function RsDashboard() {
 
 			<div className="grid grid-cols-1 gap-px bg-border p-px md:grid-cols-2 lg:grid-cols-4">
 				<RsStats summary={summary} />
+				<RsRoutesStatus summary={summary} />
 				<RsWeeklyChart summary={summary} />
 				<RsTrucksTable liveMap={liveMap} />
 				{user?.role === "ADMIN" ? <RsLicenseCard license={license} /> : null}
