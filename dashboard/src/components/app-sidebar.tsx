@@ -38,11 +38,11 @@ export function AppSidebar() {
 				"*:data-[slot=sidebar-inner]:bg-background",
 				"*:data-[slot=sidebar-inner]:dark:bg-[radial-gradient(60%_18%_at_10%_0%,--theme(--color-primary/.12),transparent)]",
 				"**:data-[slot=sidebar-menu-button]:[&>span]:text-foreground/75",
-				"**:data-[slot=sidebar-menu-button]:[&>svg]:dark:text-primary/70",
+				"**:data-[slot=sidebar-menu-button]:[&>svg]:text-primary/75",
 				"**:data-[slot=sidebar-group-label]:text-[10px]",
 				"**:data-[slot=sidebar-group-label]:uppercase",
 				"**:data-[slot=sidebar-group-label]:tracking-[0.16em]",
-				"**:data-[slot=sidebar-group-label]:dark:text-primary/80",
+				"**:data-[slot=sidebar-group-label]:text-primary/80",
 			)}
 			collapsible="icon"
 			variant="sidebar"
