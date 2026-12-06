@@ -1,4 +1,4 @@
-# RutaScan
+# Rutiva
 
 [![CI](https://github.com/Manolodios/rutascan/actions/workflows/ci.yml/badge.svg)](https://github.com/Manolodios/rutascan/actions/workflows/ci.yml)
 [![Licencia: AGPL-3.0](https://img.shields.io/badge/licencia-AGPL--3.0-blue.svg)](LICENSE)
@@ -22,7 +22,7 @@ Flutter para conductores/bodega.
 
 ## 🌐 En línea (demostración para empresas)
 
-RutaScan ya está publicado y funcionando 24/7, **sin depender de ningún PC**
+Rutiva ya está publicado y funcionando 24/7, **sin depender de ningún PC**
 (plan gratuito):
 
 | Qué | Enlace |
@@ -81,19 +81,19 @@ publicar actualizaciones, respalde `mobile/android/keystore/` y
 
 ## Uso diario en Windows
 
-El programa **RutaScan** se instala en el PC y abre en su propia ventana el panel
+El programa **Rutiva** se instala en el PC y abre en su propia ventana el panel
 (<http://127.0.0.1:8000/app/>), arrancando el backend solo y apagándolo al cerrar
 la ventana.
 
 | Acceso directo | Qué hace |
 | --- | --- |
-| **RutaScan** (Escritorio / Inicio) | abre la app de escritorio (ventana propia, ícono de camión) |
-| `INSTALAR RutaScan.bat` | (re)crea el acceso directo, el ícono y la entrada de desinstalación |
-| `ABRIR RutaScan.bat` | igual que el acceso directo (sin instalación) |
+| **Rutiva** (Escritorio / Inicio) | abre la app de escritorio (ventana propia, ícono de camión) |
+| `INSTALAR Rutiva.bat` | (re)crea el acceso directo, el ícono y la entrada de desinstalación |
+| `ABRIR Rutiva.bat` | igual que el acceso directo (sin instalación) |
 | `PREPARAR CELULAR.bat` | abre el puerto 8000 y habilita la red local (`RUTASCAN_BIND=0.0.0.0`) una vez |
-| `PUBLICAR RutaScan en Internet.bat` | enlace público HTTPS (Cloudflare Tunnel) para usar la app desde cualquier red |
-| `CERRAR RutaScan.bat` | cierra backend, túnel y ventanas |
-| `DESINSTALAR RutaScan.bat` | quita la app de Windows (el proyecto y los datos quedan intactos) |
+| `PUBLICAR Rutiva en Internet.bat` | enlace público HTTPS (Cloudflare Tunnel) para usar la app desde cualquier red |
+| `CERRAR Rutiva.bat` | cierra backend, túnel y ventanas |
+| `DESINSTALAR Rutiva.bat` | quita la app de Windows (el proyecto y los datos quedan intactos) |
 
 Los lanzadores compilan el panel la primera vez si `web\` todavía no existe:
 
@@ -105,7 +105,7 @@ Para volver a empaquetar e instalar la app de Windows, ver `desktop/README.md`.
 
 ### Publicar en internet (gratis, sin tocar el router)
 
-`PUBLICAR RutaScan en Internet.bat` levanta el servidor si hace falta y abre un
+`PUBLICAR Rutiva en Internet.bat` levanta el servidor si hace falta y abre un
 túnel de Cloudflare (`cloudflared`, se descarga solo la primera vez) que entrega
 un enlace HTTPS público del tipo `https://xxx-yyy-zzz.trycloudflare.com`:
 
@@ -114,15 +114,15 @@ un enlace HTTPS público del tipo `https://xxx-yyy-zzz.trycloudflare.com`:
   ya no depende de la WiFi de la casa.
 - El APK instalable también se sirve desde el enlace:
   `https://…/uploads/RutaScan-Celular.apk` (se copia desde el Escritorio).
-- El enlace queda en el Escritorio (`URL PUBLICA RutaScan.txt`) y en el
+- El enlace queda en el Escritorio (`URL PUBLICA Rutiva.txt`) y en el
   portapapeles. **Cambia** si se reinicia el PC o se ejecuta
-  `CERRAR RutaScan.bat`: vuelva a abrir el `.bat` y use el enlace nuevo.
+  `CERRAR Rutiva.bat`: vuelva a abrir el `.bat` y use el enlace nuevo.
 - Mientras el túnel esté activo, quien tenga el enlace puede entrar; por eso las
   credenciales demo viven detrás de un botón plegable en el login
   (`dashboard/src/components/login-form.tsx`).
 - El backend sigue corriendo en este PC (SQLite local): el túnel solo lo expone.
 
-Archivos: `PUBLICAR RutaScan en Internet.bat` y `tools/publicar_internet.ps1`.
+Archivos: `PUBLICAR Rutiva en Internet.bat` y `tools/publicar_internet.ps1`.
 El binario `cloudflared.exe` vive fuera del repositorio, en
 `%LOCALAPPDATA%\RutaScan\tools\`.
 
@@ -167,11 +167,11 @@ El backend crea el esquema y siembra datos demo automáticamente al arrancar
 Guion de demostración de 5 minutos, con el orden de las pantallas, qué decir en
 cada una y las respuestas a las preguntas difíciles (precio, seguridad, ¿y sin
 internet?): **`docs/GUION-DEMO.md`** y la versión imprimible
-**`docs/GUION-DEMO-RutaScan.pdf`** (se regenera con
+**`docs/GUION-DEMO-Rutiva.pdf`** (se regenera con
 `python tools/guion_demo_pdf.py`).
 
 Para seguimiento por WhatsApp o correo hay una **ficha comercial de una página**:
-**`docs/FICHA-COMERCIAL-RutaScan.pdf`** (se regenera con
+**`docs/FICHA-COMERCIAL-Rutiva.pdf`** (se regenera con
 `python tools/ficha_comercial_pdf.py`). Antes de enviarla, pon tu número de
 WhatsApp en el generador.
 
@@ -211,7 +211,7 @@ flutter build apk --release --dart-define=API_BASE_URL=http://<IP-del-PC>:8000
 ```
 
 Ejecute antes `PREPARAR CELULAR.bat` (abre el puerto 8000, habilita
-`RUTASCAN_BIND=0.0.0.0` y le muestra la IP del PC; cierre y reabra RutaScan).
+`RUTASCAN_BIND=0.0.0.0` y le muestra la IP del PC; cierre y reabra Rutiva).
 El APK queda en `mobile/build/app/outputs/flutter-apk/app-release.apk`.
 
 > En la app, la dirección del servidor se puede cambiar sin recompilar:
@@ -304,7 +304,7 @@ docker-compose.yml
 
 ## Licencia
 
-RutaScan se publica bajo **AGPL-3.0** (archivo `LICENSE`): puede usarlo,
+Rutiva se publica bajo **AGPL-3.0** (archivo `LICENSE`): puede usarlo,
 estudiarlo y mejorarlo libremente, incluso dentro de una empresa. Si ofrece una
 versión modificada como servicio en red, debe publicar el código fuente de sus
 cambios.

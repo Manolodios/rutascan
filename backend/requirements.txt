@@ -1,4 +1,4 @@
-# --- RutaScan backend dependencies ---
+# --- Rutiva backend dependencies ---
 fastapi>=0.150,<0.151
 starlette>=1.9,<2
 uvicorn[standard]>=0.34,<0.35

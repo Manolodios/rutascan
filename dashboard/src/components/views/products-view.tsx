@@ -110,7 +110,7 @@ export function ProductsView() {
 		try {
 			const name = await downloadFile(
 				"/api/v1/admin/products/template.csv",
-				"rutascan_productos_plantilla.csv",
+				"rutiva_productos_plantilla.csv",
 			);
 			toast.success(`Descargado: ${name}`);
 		} catch (err) {
@@ -127,7 +127,7 @@ export function ProductsView() {
 			toast.info("Generando PDF de etiquetas…");
 			const name = await downloadFile(
 				`/api/v1/admin/products/qr-sheet.pdf?${params}`,
-				"rutascan_etiquetas_qr.pdf",
+				"rutiva_etiquetas_qr.pdf",
 			);
 			toast.success(`Descargado: ${name}`);
 		} catch (err) {

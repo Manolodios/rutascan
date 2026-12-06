@@ -44,8 +44,8 @@ void main() {
 
     test('quita las barras finales', () {
       expect(
-        SessionStore.normalizeServerUrl('https://rutascan.miempresa.com/'),
-        'https://rutascan.miempresa.com',
+        SessionStore.normalizeServerUrl('https://rutiva.miempresa.com/'),
+        'https://rutiva.miempresa.com',
       );
       expect(
         SessionStore.normalizeServerUrl('http://10.0.0.5:8000///'),

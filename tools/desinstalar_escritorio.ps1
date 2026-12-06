@@ -1,5 +1,5 @@
 <#
-  RutaScan - desinstalador de la app de escritorio.
+  Rutiva - desinstalador de la app de escritorio.
 
   Quita:
     - la aplicacion instalada (%LOCALAPPDATA%\Programs\RutaScan)
@@ -27,7 +27,7 @@ function Info($m) { Write-Host "  $m" -ForegroundColor Gray }
 
 Write-Host ""
 Write-Host "  ============================================================" -ForegroundColor Yellow
-Write-Host "     RutaScan  -  desinstalador" -ForegroundColor Yellow
+Write-Host "     Rutiva  -  desinstalador" -ForegroundColor Yellow
 Write-Host "  ============================================================" -ForegroundColor Yellow
 Write-Host ""
 Write-Host "  Se va a quitar la aplicacion de Windows." -ForegroundColor White
@@ -51,6 +51,8 @@ if ($proc) {
 
 # --- 2. accesos directos -------------------------------------------------
 foreach ($lnk in @(
+    (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Rutiva.lnk'),
+    (Join-Path ([Environment]::GetFolderPath('Programs')) 'Rutiva.lnk'),
     (Join-Path ([Environment]::GetFolderPath('Desktop')) 'RutaScan.lnk'),
     (Join-Path ([Environment]::GetFolderPath('Programs')) 'RutaScan.lnk')
   )) {
@@ -58,8 +60,12 @@ foreach ($lnk in @(
 }
 
 # --- 3. entrada de Configuracion > Aplicaciones --------------------------
-$key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\RutaScan'
-if (Test-Path $key) { Remove-Item $key -Recurse -Force -ErrorAction SilentlyContinue; Ok "borrada la entrada de Aplicaciones" }
+foreach ($key in @(
+    'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Rutiva',
+    'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\RutaScan'
+  )) {
+  if (Test-Path $key) { Remove-Item $key -Recurse -Force -ErrorAction SilentlyContinue; Ok "borrada la entrada de Aplicaciones" }
+}
 
 # --- 4. aplicacion instalada --------------------------------------------
 if (Test-Path $InstallDir) {
@@ -74,14 +80,18 @@ if (Test-Path $InstallDir) {
 }
 
 # --- 5. herramientas y registros ----------------------------------------
-$tools = Join-Path $env:LOCALAPPDATA 'RutaScan'
-if (Test-Path $tools) {
-  Remove-Item $tools -Recurse -Force -ErrorAction SilentlyContinue
-  Ok "borradas las herramientas: $tools"
+foreach ($tools in @(
+    (Join-Path $env:LOCALAPPDATA 'Rutiva'),
+    (Join-Path $env:LOCALAPPDATA 'RutaScan')
+  )) {
+  if (Test-Path $tools) {
+    Remove-Item $tools -Recurse -Force -ErrorAction SilentlyContinue
+    Ok "borradas las herramientas: $tools"
+  }
 }
 
 Write-Host ""
-Write-Host "  RutaScan quedo desinstalado." -ForegroundColor Green
+Write-Host "  Rutiva quedo desinstalado." -ForegroundColor Green
 Write-Host "  Su proyecto sigue intacto en: $Project" -ForegroundColor Gray
-Write-Host "  (los archivos del Escritorio: 'QR RutaScan.png', 'RutaScan-Celular.apk')" -ForegroundColor Gray
+Write-Host "  (los archivos del Escritorio: QR y APK de la app)" -ForegroundColor Gray
 Write-Host ""

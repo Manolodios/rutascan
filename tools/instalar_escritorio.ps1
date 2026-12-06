@@ -1,5 +1,5 @@
 <#
-  RutaScan - instalador / reparador de la app de escritorio en Windows.
+  Rutiva - instalador / reparador de la app de escritorio en Windows.
 
   Deja la app en %LOCALAPPDATA%\Programs\RutaScan, crea los accesos directos
   (Escritorio y menu Inicio) con el icono del camion y registra la entrada de
@@ -25,7 +25,7 @@ function Step($m) { Write-Host ""; Write-Host "  > $m" -ForegroundColor Cyan }
 
 Write-Host ""
 Write-Host "  ============================================================" -ForegroundColor Cyan
-Write-Host "     RutaScan  -  instalador de la app de escritorio" -ForegroundColor Cyan
+Write-Host "     Rutiva  -  instalador de la app de escritorio" -ForegroundColor Cyan
 Write-Host "  ============================================================" -ForegroundColor Cyan
 
 $exe = Join-Path $InstallDir 'RutaScan.exe'
@@ -87,16 +87,23 @@ Ok "guardada la carpeta del proyecto en $cfgDir\project.txt"
 # --- 4. accesos directos -------------------------------------------------
 Step "Accesos directos"
 $shell = New-Object -ComObject WScript.Shell
+# Quita los accesos directos con el nombre anterior, si existen.
+foreach ($old in @(
+    (Join-Path ([Environment]::GetFolderPath('Desktop')) 'RutaScan.lnk'),
+    (Join-Path ([Environment]::GetFolderPath('Programs')) 'RutaScan.lnk')
+  )) {
+  if (Test-Path $old) { Remove-Item $old -Force -ErrorAction SilentlyContinue }
+}
 $shortcuts = @(
-  (Join-Path ([Environment]::GetFolderPath('Desktop')) 'RutaScan.lnk'),
-  (Join-Path ([Environment]::GetFolderPath('Programs')) 'RutaScan.lnk')
+  (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Rutiva.lnk'),
+  (Join-Path ([Environment]::GetFolderPath('Programs')) 'Rutiva.lnk')
 )
 foreach ($lnk in $shortcuts) {
   $s = $shell.CreateShortcut($lnk)
   $s.TargetPath = $exe
   $s.WorkingDirectory = $InstallDir
   $s.IconLocation = "$InstallDir\RutaScan.ico,0"
-  $s.Description = 'RutaScan - panel de rastreo de carga'
+  $s.Description = 'Rutiva - panel de rastreo de carga'
   $s.Save()
   Ok $lnk
 }
@@ -104,13 +111,16 @@ foreach ($lnk in $shortcuts) {
 # --- 5. desinstalacion desde Windows -------------------------------------
 Step "Desinstalacion (Configuracion > Aplicaciones)"
 $uninstaller = Join-Path $Project 'tools\desinstalar_escritorio.ps1'
-$key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\RutaScan'
+# Quita la entrada con el nombre anterior, si existe.
+$oldKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\RutaScan'
+if (Test-Path $oldKey) { Remove-Item $oldKey -Recurse -Force -ErrorAction SilentlyContinue }
+$key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Rutiva'
 New-Item -Path $key -Force | Out-Null
 $sizeKb = [int](((Get-ChildItem $InstallDir -Recurse -File -ErrorAction SilentlyContinue |
   Measure-Object Length -Sum).Sum) / 1KB)
-Set-ItemProperty -Path $key -Name 'DisplayName'     -Value 'RutaScan'
+Set-ItemProperty -Path $key -Name 'DisplayName'     -Value 'Rutiva'
 Set-ItemProperty -Path $key -Name 'DisplayVersion'  -Value '1.0.0'
-Set-ItemProperty -Path $key -Name 'Publisher'       -Value 'RutaScan'
+Set-ItemProperty -Path $key -Name 'Publisher'       -Value 'Rutiva'
 Set-ItemProperty -Path $key -Name 'DisplayIcon'     -Value "$InstallDir\RutaScan.exe,0"
 Set-ItemProperty -Path $key -Name 'InstallLocation' -Value $InstallDir
 Set-ItemProperty -Path $key -Name 'UninstallString' -Value "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$uninstaller`""
@@ -122,5 +132,5 @@ Set-ItemProperty -Path $key -Name 'NoRepair'        -Value 1 -Type DWord
 Ok "aparece en Configuracion > Aplicaciones (con tamano y desinstalador)"
 
 Write-Host ""
-Write-Host "  LISTO: en el Escritorio esta el acceso directo 'RutaScan' (icono de camion)." -ForegroundColor Green
+Write-Host "  LISTO: en el Escritorio esta el acceso directo 'Rutiva' (icono de camion)." -ForegroundColor Green
 Write-Host ""

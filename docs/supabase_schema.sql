@@ -1,4 +1,4 @@
--- RutaScan - esquema Postgres de Supabase (proyecto hkdustypbnkycrcctctg)
+-- Rutiva - esquema Postgres de Supabase (proyecto hkdustypbnkycrcctctg)
 -- ---------------------------------------------------------------------------
 -- Generado con SQLAlchemy desde los modelos de backend/app/models y aplicado
 -- en Supabase como la migracion `rutascan_initial_schema`.

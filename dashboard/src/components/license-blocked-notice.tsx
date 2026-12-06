@@ -12,7 +12,7 @@ import {
 /** WhatsApp del proveedor (el mismo número del botón de prueba del login). */
 const WHATSAPP_NUMBER = "584121640277";
 const WHATSAPP_MESSAGE = encodeURIComponent(
-	"Hola, mi licencia de RutaScan aparece vencida o suspendida y necesito reactivarla.",
+	"Hola, mi licencia de Rutiva aparece vencida o suspendida y necesito reactivarla.",
 );
 
 /**

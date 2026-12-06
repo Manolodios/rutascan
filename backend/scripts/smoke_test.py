@@ -247,10 +247,10 @@ def main() -> int:
         # --- public site + web panel (needs `npm run build:web` in dashboard/) ----------
         r = client.get("/")
         if r.status_code == 200 and "/styles.css" in r.text:
-            check("landing served at /", "RutaScan" in r.text, str(r.status_code))
+            check("landing served at /", "Rutiva" in r.text, str(r.status_code))
         r = client.get("/app/")
         if r.status_code == 200:
-            check("panel served at /app/", "RutaScan" in r.text, str(r.status_code))
+            check("panel served at /app/", "Rutiva" in r.text, str(r.status_code))
             match = re.search(r'src="(/app/assets/[^"]+\.js)"', r.text)
             check("index.html references a js bundle", match is not None, r.text[:120])
             if match:

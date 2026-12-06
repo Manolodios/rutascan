@@ -7,7 +7,7 @@ import MagnetLines from "@/components/magnet-lines";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
-const WA_URL = "https://wa.me/584121640277?text=Hola%2C%20quiero%20probar%20RutaScan";
+const WA_URL = "https://wa.me/584121640277?text=Hola%2C%20quiero%20probar%20Rutiva";
 
 export default function Home() {
   return (

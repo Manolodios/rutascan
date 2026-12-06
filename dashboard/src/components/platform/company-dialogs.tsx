@@ -144,7 +144,7 @@ export function NewCompanyDialog({
 	}
 
 	if (created) {
-		const whatsappMsg = `Bienvenido a RutaScan. Tu prueba de 30 días está activa.
+		const whatsappMsg = `Bienvenido a Rutiva. Tu prueba de 30 días está activa.
 Panel web: https://rutascan.onrender.com/app
 Usuario: ${adminCedula} · PIN: ${adminPin}
 License Key (para apps): ${created.license_key}

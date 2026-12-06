@@ -1,6 +1,6 @@
 # Firma del APK (Android)
 
-El APK de RutaScan se firma con una **llave de publicación propia**, no con la
+El APK de Rutiva se firma con una **llave de publicación propia**, no con la
 llave de depuración de Android. Google Play rechaza los builds firmados en
 debug y, peor aún, cualquiera con la debug keystore (que es pública) podría
 firmar un APK que el teléfono acepte como actualización legítima.

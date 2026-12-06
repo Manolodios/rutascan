@@ -1,11 +1,11 @@
 @echo off
 setlocal EnableExtensions
-title RutaScan - Instalador
+title Rutiva - Instalador
 cd /d "%~dp0"
 
 echo.
 echo   ==========================================================
-echo      RutaScan  -  Instalar / reparar en Windows
+echo      Rutiva  -  Instalar / reparar en Windows
 echo   ==========================================================
 echo.
 echo   Deja el acceso directo en el Escritorio (icono de camion),

@@ -1,6 +1,6 @@
 # Política de seguridad
 
-RutaScan maneja datos de entregas, ubicaciones GPS y credenciales de operarios,
+Rutiva maneja datos de entregas, ubicaciones GPS y credenciales de operarios,
 así que la seguridad es parte del producto, no un extra.
 
 ## Reportar una vulnerabilidad
@@ -29,7 +29,7 @@ Fuera de alcance: ataques de denegación de servicio, ingeniería social,
 vulnerabilidades de dependencias ya publicadas y problemas de la instancia de
 demostración pública (datos de ejemplo, sin valor real).
 
-## Cómo protege RutaScan
+## Cómo protege Rutiva
 
 | Riesgo | Mitigación |
 | --- | --- |

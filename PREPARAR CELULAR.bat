@@ -1,5 +1,5 @@
 @echo off
-title RutaScan - Conectar el celular
+title Rutiva - Conectar el celular
 setlocal EnableExtensions
 
 REM ---------------------------------------------------------------------------
@@ -19,15 +19,15 @@ if %errorlevel% neq 0 (
 
 echo.
 echo   ==========================================================
-echo      RutaScan  -  Conexion con el celular
+echo      Rutiva  -  Conexion con el celular
 echo   ==========================================================
 echo.
 
-netsh advfirewall firewall delete rule name="RutaScan (celular)" >nul 2>&1
-netsh advfirewall firewall add rule name="RutaScan (celular)" dir=in action=allow protocol=TCP localport=8000 profile=private,domain >nul 2>&1
+netsh advfirewall firewall delete rule name="Rutiva (celular)" >nul 2>&1
+netsh advfirewall firewall add rule name="Rutiva (celular)" dir=in action=allow protocol=TCP localport=8000 profile=private,domain >nul 2>&1
 
-REM Por seguridad, RutaScan escucha solo en 127.0.0.1. Este script es el
-REM opt-in explicito para abrirlo a la red local (cierre y reabra RutaScan).
+REM Por seguridad, Rutiva escucha solo en 127.0.0.1. Este script es el
+REM opt-in explicito para abrirlo a la red local (cierre y reabra Rutiva).
 setx RUTASCAN_BIND 0.0.0.0 >nul 2>&1
 
 if %errorlevel%==0 (
@@ -43,8 +43,8 @@ powershell -NoProfile -Command "Get-NetIPAddress -AddressFamily IPv4 | Where-Obj
 echo.
 echo   IMPORTANTE:
 echo     - El celular y este PC deben estar en la MISMA red WiFi.
-echo     - Deje RutaScan abierto en este PC mientras usa el celular.
-echo     - Cierre y vuelva a abrir RutaScan para que tome el cambio.
+echo     - Deje Rutiva abierto en este PC mientras usa el celular.
+echo     - Cierre y vuelva a abrir Rutiva para que tome el cambio.
 echo     - Para volver a solo-PC:  setx RUTASCAN_BIND 127.0.0.1
 echo.
 pause

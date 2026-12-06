@@ -92,7 +92,7 @@ export function ReportsView() {
 		try {
 			const name = await downloadFile(
 				`/api/v1/admin/reports/deliveries.${kind}?${params()}`,
-				`rutascan_entregas.${kind}`,
+				`rutiva_entregas.${kind}`,
 			);
 			toast.success(`Descargado: ${name}`);
 		} catch (err) {

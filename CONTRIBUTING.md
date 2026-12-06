@@ -1,6 +1,6 @@
-# Cómo contribuir a RutaScan
+# Cómo contribuir a Rutiva
 
-¡Gracias por el interés! RutaScan es un SaaS de rastreo de carga con enfoque
+¡Gracias por el interés! Rutiva es un SaaS de rastreo de carga con enfoque
 *offline-first* para empresas de distribución. Estas son las reglas de la casa.
 
 ## Antes de abrir un issue

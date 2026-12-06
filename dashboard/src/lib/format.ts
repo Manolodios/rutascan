@@ -1,4 +1,4 @@
-/** Formatting helpers for RutaScan (Venezuela / es-VE). */
+/** Formatting helpers for Rutiva (Venezuela / es-VE). */
 
 export const LOCALE = "es-VE";
 

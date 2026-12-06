@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
 
-/// RutaScan logo mark: red gradient tile with the scan glyph.
+/// Rutiva logo mark: red gradient tile with the scan glyph.
 class BrandMark extends StatelessWidget {
   const BrandMark({
     super.key,

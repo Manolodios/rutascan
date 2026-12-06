@@ -1,4 +1,4 @@
-# RutaScan — Arquitectura
+# Rutiva — Arquitectura
 
 SaaS B2B multi-empresa de rastreo de carga: backend FastAPI + dashboard web +
 app móvil Flutter, con licenciamiento anti-piratería y operación offline-first.

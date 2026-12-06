@@ -1,4 +1,4 @@
-# RutaScan — App móvil (Flutter)
+# Rutiva — App móvil (Flutter)
 
 App offline-first para **conductores** y **bodega**: escaneo QR, GPS anti-fraude,
 cola local de escaneos, prueba de entrega (firma/foto) y licencia con permiso
@@ -8,7 +8,7 @@ offline de 3 días.
 
 - Flutter **3.19+** (Dart 3.3+) con Android SDK
 - Un dispositivo o emulador Android
-- El backend RutaScan corriendo (ver `../README.md`)
+- El backend Rutiva corriendo (ver `../README.md`)
 
 ### Toolchain instalado en este PC (Windows)
 
@@ -73,8 +73,8 @@ Android pedirá autorizar "instalar apps de origen desconocido" la primera vez.
 
 1. Ejecute `..\PREPARAR CELULAR.bat` (abre el puerto 8000 y habilita
    `RUTASCAN_BIND=0.0.0.0`, pide permiso de administrador) — solo hace falta una
-   vez; después cierre y reabra RutaScan.
-2. Abra RutaScan en el PC (con ese ajuste el backend escucha en la red local).
+   vez; después cierre y reabra Rutiva.
+2. Abra Rutiva en el PC (con ese ajuste el backend escucha en la red local).
 3. Compile/instale el APK con `API_BASE_URL=http://<IP-LAN-del-PC>:8000`
    (el propio `.bat` le muestra la IP).
 

@@ -3,7 +3,7 @@ import { ThemeProvider } from "next-themes";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "RutaScan — La ruta sigue, con o sin señal",
+  title: "Rutiva — La ruta sigue, con o sin señal",
   description: "Control de rutas y entregas para distribuidoras en Venezuela. Escaneo QR sin señal, mapa en vivo y reportes. Desde $15 por camión / mes.",
 };
 

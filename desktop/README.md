@@ -1,4 +1,4 @@
-# RutaScan · App de escritorio (Electron)
+# Rutiva · App de escritorio (Electron)
 
 Programa de Windows que abre el panel en una **ventana propia** (sin navegador),
 arranca el backend automáticamente y lo apaga al cerrar.
@@ -43,12 +43,12 @@ etiquetas QR generadas se abren en una ventana pequeña y los enlaces externos
 cd desktop
 npm install          # solo la primera vez
 npm start            # abre la app en modo desarrollo
-npm run pack         # genera dist/RutaScan-win32-x64
+npm run pack         # genera dist/Rutiva-win32-x64
 ```
 
 ## Instalar / actualizar en el PC
 
-**Lo más fácil:** doble clic en `INSTALAR RutaScan.bat` (raíz del proyecto), o:
+**Lo más fácil:** doble clic en `INSTALAR Rutiva.bat` (raíz del proyecto), o:
 
 ```powershell
 # instala/repara accesos directos, icono y entrada de desinstalacion
@@ -62,14 +62,14 @@ El programa queda en `%LOCALAPPDATA%\Programs\RutaScan`, con acceso directo en e
 **Escritorio** y en el **menú Inicio** (ícono de camión,
 `desktop/build/icon.ico` — multi-tamaño 16…256 px) y con entrada en
 **Configuración → Aplicaciones** para desinstalarlo
-(`DESINSTALAR RutaScan.bat` / `tools\desinstalar_escritorio.ps1`). El script es
+(`DESINSTALAR Rutiva.bat` / `tools\desinstalar_escritorio.ps1`). El script es
 idempotente: se puede repetir para reparar.
 
 Para actualizarlo a mano después de cambiar `main.js` (o el panel):
 
 ```powershell
 # 1) cierre la app si esta abierta
-Get-Process RutaScan -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process Rutiva -ErrorAction SilentlyContinue | Stop-Process -Force
 
 # 2) recompile el panel (si cambio algo en dashboard/)
 cd ..\dashboard
@@ -80,13 +80,13 @@ cd ..\desktop
 npm run pack
 
 # 4) copie los archivos de la app sobre la instalacion
-$src = ".\dist\RutaScan-win32-x64\resources\app"
+$src = ".\dist\Rutiva-win32-x64\resources\app"
 $dst = "$env:LOCALAPPDATA\Programs\RutaScan\resources\app"
 Copy-Item -Path (Join-Path $src '*') -Destination $dst -Recurse -Force
 ```
 
 Si además cambió `package.json` o la versión de Electron, copie toda la carpeta
-`dist\RutaScan-win32-x64\*` sobre `%LOCALAPPDATA%\Programs\RutaScan\` en lugar
+`dist\Rutiva-win32-x64\*` sobre `%LOCALAPPDATA%\Programs\RutaScan\` en lugar
 de solo `resources\app`.
 
 ## Verificar qué abre
@@ -96,5 +96,5 @@ $exe = "$env:LOCALAPPDATA\Programs\RutaScan\RutaScan.exe"
 Start-Process $exe -ArgumentList "--remote-debugging-port=9222"
 Start-Sleep 8
 (Invoke-RestMethod http://127.0.0.1:9222/json).url    # debe ser .../app/
-Get-Process RutaScan | Stop-Process -Force
+Get-Process Rutiva | Stop-Process -Force
 ```

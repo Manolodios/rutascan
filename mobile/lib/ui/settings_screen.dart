@@ -118,7 +118,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Elige cómo se ve RutaScan en este dispositivo.',
+                'Elige cómo se ve Rutiva en este dispositivo.',
                 style: TextStyle(
                   fontSize: 12.5,
                   color: AppColors.muted(context),

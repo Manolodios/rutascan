@@ -125,7 +125,7 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version=__version__,
         description=(
-            "RutaScan - B2B cargo tracking SaaS.Offline-first driver app, "
+            "Rutiva - B2B cargo tracking SaaS.Offline-first driver app, "
             "warehouse scanning and server-side license enforcement."
         ),
         lifespan=lifespan,

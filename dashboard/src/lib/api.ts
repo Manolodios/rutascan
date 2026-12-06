@@ -1,5 +1,5 @@
 /**
- * RutaScan API client.
+ * Rutiva API client.
  * JWT session persisted in localStorage with automatic refresh-on-401.
  */
 

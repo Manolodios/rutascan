@@ -8,7 +8,7 @@
 class AppConfig {
   AppConfig._();
 
-  /// Base URL of the RutaScan backend (no trailing slash).
+  /// Base URL of the Rutiva backend (no trailing slash).
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'https://rutascan.onrender.com',

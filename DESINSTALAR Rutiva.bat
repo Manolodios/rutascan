@@ -1,11 +1,11 @@
 @echo off
 setlocal EnableExtensions
-title RutaScan - Desinstalador
+title Rutiva - Desinstalador
 cd /d "%~dp0"
 
 echo.
 echo   ==========================================================
-echo      RutaScan  -  Quitar de Windows
+echo      Rutiva  -  Quitar de Windows
 echo   ==========================================================
 echo.
 

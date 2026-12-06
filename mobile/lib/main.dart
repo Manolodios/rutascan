@@ -30,7 +30,7 @@ Future<void> main() async {
     await sync.start();
 
     runApp(
-      RutaScanApp(
+      RutivaApp(
         session: session,
         api: api,
         repository: repository,
@@ -62,7 +62,7 @@ class _BootErrorApp extends StatelessWidget {
                 const Icon(Icons.error_outline, size: 64, color: Colors.red),
                 const SizedBox(height: 16),
                 const Text(
-                  'No se pudo iniciar RutaScan',
+                  'No se pudo iniciar Rutiva',
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),

@@ -1,6 +1,6 @@
 /**
  * Copies the Next.js production build into <project>/landing, which the
- * RutaScan backend serves at http://127.0.0.1:8000/.
+ * Rutiva backend serves at http://127.0.0.1:8000/.
  *
  * Next emits the page at .next/server/app/index.html and the browser assets
  * under .next/static. The HTML references them as /_next/static/..., so the
@@ -26,7 +26,7 @@ try {
   await access(staticSrc);
 } catch {
   console.error(
-    '[rutascan] falta el build de Next - ejecute primero "npm run build"',
+    '[rutiva] falta el build de Next - ejecute primero "npm run build"',
   );
   process.exit(1);
 }
@@ -55,4 +55,4 @@ try {
   // favicon is optional
 }
 
-console.log(`[rutascan] landing copiada a ${landing}`);
+console.log(`[rutiva] landing copiada a ${landing}`);

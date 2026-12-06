@@ -1,4 +1,4 @@
-# RutaScan — Guía de uso (panel web + app del conductor)
+# Rutiva — Guía de uso (panel web + app del conductor)
 
 **Distribuidora Costa Oriental, C.A.** · Cabimas, Zulia · Venezuela  
 Soporte y ventas: WhatsApp +58 412 164 0277 · `wa.me/584121640277`
@@ -7,7 +7,7 @@ Soporte y ventas: WhatsApp +58 412 164 0277 · `wa.me/584121640277`
 
 ## 1. Antes de empezar
 
-RutaScan tiene tres usuarios distintos. Nadie se registra solo; las cuentas las crea el dueño/administrador y se entregan con cédula y PIN de 4 dígitos.
+Rutiva tiene tres usuarios distintos. Nadie se registra solo; las cuentas las crea el dueño/administrador y se entregan con cédula y PIN de 4 dígitos.
 
 | Rol | Qué hace | Entra desde |
 |-----|----------|-------------|
@@ -31,7 +31,7 @@ La licencia de demo es `RUTA-4F7Q-2MX9-BN38` (12 camiones, activa).
 
 ## 2. Dueño / Administrador — panel web
 
-Entrá en `https://rutascan.onrender.com/app/` (o tu `ABRIR RutaScan.bat` local) y iniciá sesión con tu cédula y PIN.
+Entrá en `https://rutascan.onrender.com/app/` (o tu `ABRIR Rutiva.bat` local) y iniciá sesión con tu cédula y PIN.
 
 ### 2.1 Pantalla de licencia
 Si la licencia está vencida o suspendida, el panel te bloquea con un aviso y el WhatsApp de soporte. Mientras esté activa, tenés acceso total.
@@ -162,4 +162,4 @@ Escríbenos por WhatsApp: +58 412 164 0277 (`wa.me/584121640277`). Te creamos la
 - **Enlace directo:** `wa.me/584121640277`  
 - **App del celular:** descargala desde el panel web o desde el link que te envíe tu asesor.
 
-RutaScan — Sabés dónde está la carga, tenés prueba de cada entrega y el sistema desconfía por vos.
+Rutiva — Sabés dónde está la carga, tenés prueba de cada entrega y el sistema desconfía por vos.

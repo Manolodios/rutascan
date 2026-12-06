@@ -10,7 +10,7 @@ import '../core/config.dart';
 import 'models.dart';
 import 'session_store.dart';
 
-/// Thin HTTP wrapper around the RutaScan backend.
+/// Thin HTTP wrapper around the Rutiva backend.
 ///
 /// * always sends X-License-Key / X-Device-UUID / X-Device-Platform / X-App-Version
 /// * attaches `Authorization: Bearer <access>` to authenticated calls

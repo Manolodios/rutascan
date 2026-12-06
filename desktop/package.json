@@ -2,9 +2,9 @@
   "name": "rutascan",
   "productName": "RutaScan",
   "version": "1.0.0",
-  "description": "RutaScan - Panel de control de rastreo de carga",
+  "description": "Rutiva - Panel de control de rastreo de carga",
   "main": "main.js",
-  "author": "RutaScan",
+  "author": "Rutiva",
   "license": "AGPL-3.0-only",
   "scripts": {
     "start": "electron .",

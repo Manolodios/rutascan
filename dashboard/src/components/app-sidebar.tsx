@@ -51,7 +51,7 @@ export function AppSidebar() {
 				<SidebarMenuButton asChild>
 					<a href="#/">
 						<LogoIcon />
-						<span className="font-medium text-foreground!">RutaScan</span>
+						<span className="font-medium text-foreground!">Rutiva</span>
 					</a>
 				</SidebarMenuButton>
 			</SidebarHeader>
@@ -63,7 +63,7 @@ export function AppSidebar() {
 			<SidebarFooter className="gap-0 p-0">
 				<div className="px-4 pt-4 pb-2 transition-opacity group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0">
 					<p className="text-nowrap text-[9px] text-muted-foreground">
-						© {new Date().getFullYear()} RutaScan
+						© {new Date().getFullYear()} Rutiva
 					</p>
 				</div>
 			</SidebarFooter>

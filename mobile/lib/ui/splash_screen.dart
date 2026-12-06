@@ -164,7 +164,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   ),
                   const SizedBox(height: 18),
                   const Text(
-                    'RutaScan',
+                    'Rutiva',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 34,

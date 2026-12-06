@@ -246,7 +246,7 @@ def attach_pod(
     """Attach signature/photo URLs to an already-synced scan (by scan_uuid)."""
     _ensure_field_role(ctx)
     for url in (payload.pod_signature_url, payload.pod_photo_url):
-        # Solo rutas internas de RutaScan: evita que un cliente guarde URLs
+        # Solo rutas internas de Rutiva: evita que un cliente guarde URLs
         # externas o esquemas peligrosos que luego se muestren en el panel.
         if url and not url.startswith(("/uploads/", "/api/v1/pod/")):
             raise HTTPException(

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Genera la ficha comercial de una pagina de RutaScan (para WhatsApp / correo).
+"""Genera la ficha comercial de una pagina de Rutiva (para WhatsApp / correo).
 
-Salida: docs/FICHA-COMERCIAL-RutaScan.pdf
+Salida: docs/FICHA-COMERCIAL-Rutiva.pdf
 
 Uso:
     .venv\\Scripts\\python.exe tools\\ficha_comercial_pdf.py
@@ -27,7 +27,7 @@ from reportlab.platypus import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-SALIDA = ROOT / "docs" / "FICHA-COMERCIAL-RutaScan.pdf"
+SALIDA = ROOT / "docs" / "FICHA-COMERCIAL-Rutiva.pdf"
 
 # --- Paleta ---------------------------------------------------------------
 NAVY = colors.HexColor("#0f172a")
@@ -105,7 +105,7 @@ HISTORIA: list = []
 HISTORIA.append(
     Table(
         [[
-            p("RutaScan", "marca"),
+            p("Rutiva", "marca"),
             p("Control de carga y evidencia<br/>de entrega para flotas", "lema"),
         ]],
         colWidths=[9.6 * cm, 7.4 * cm],
@@ -206,7 +206,7 @@ HISTORIA.append(cta)
 HISTORIA.append(Spacer(1, 8))
 HISTORIA.append(HRFlowable(width="100%", thickness=0.8, color=BORDER, spaceAfter=4))
 HISTORIA.append(
-    p("RutaScan &middot; Registro de carga, evidencia de entrega y control de flota &middot; "
+    p("Rutiva &middot; Registro de carga, evidencia de entrega y control de flota &middot; "
       "hecho en Venezuela &middot; soporte por WhatsApp y actualizaciones incluidas", "pie")
 )
 
@@ -219,8 +219,8 @@ def main() -> int:
         rightMargin=2.0 * cm,
         topMargin=1.5 * cm,
         bottomMargin=1.3 * cm,
-        title="RutaScan - Ficha comercial",
-        author="RutaScan",
+        title="Rutiva - Ficha comercial",
+        author="Rutiva",
         subject="Control de carga y evidencia de entrega para flotas",
     )
     doc.build(HISTORIA)

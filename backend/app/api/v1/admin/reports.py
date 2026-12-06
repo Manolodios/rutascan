@@ -42,7 +42,7 @@ def deliveries_xlsx(
     rows = reports.fetch_delivery_rows(db, user.company_id, date_from, date_to, route_id)
     summary = reports.fetch_route_summary(db, user.company_id, date_from, date_to)
     content = reports.build_deliveries_xlsx(rows, summary, user.company.name)
-    filename = f"rutascan_entregas_{date_from}_{date_to}.xlsx"
+    filename = f"rutiva_entregas_{date_from}_{date_to}.xlsx"
     return Response(
         content=content,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -64,7 +64,7 @@ def deliveries_pdf(
     content = reports.build_deliveries_pdf(
         rows, summary, user.company.name, date_from, date_to
     )
-    filename = f"rutascan_entregas_{date_from}_{date_to}.pdf"
+    filename = f"rutiva_entregas_{date_from}_{date_to}.pdf"
     return Response(
         content=content,
         media_type="application/pdf",

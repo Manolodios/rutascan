@@ -134,7 +134,7 @@ def download_template(user: User = Depends(get_current_staff)) -> Response:
     return Response(
         content=imports.CSV_TEMPLATE,
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="rutascan_productos_plantilla.csv"'},
+        headers={"Content-Disposition": 'attachment; filename="rutiva_productos_plantilla.csv"'},
     )
 
 
@@ -254,7 +254,7 @@ def qr_sheet(
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={"Content-Disposition": 'attachment; filename="rutascan_etiquetas_qr.pdf"'},
+        headers={"Content-Disposition": 'attachment; filename="rutiva_etiquetas_qr.pdf"'},
     )
 
 

@@ -58,7 +58,7 @@ Future<bool> showServerUrlDialog(
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Debe apuntar al servidor de RutaScan:\n'
+                  'Debe apuntar al servidor de Rutiva:\n'
                   '• Producción: https://rutascan.onrender.com\n'
                   '• Red local: http://IP-DE-LA-PC:8000',
                   style: TextStyle(

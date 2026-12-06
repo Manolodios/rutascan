@@ -1,6 +1,6 @@
-# RutaScan en la nube (gratis): Supabase + Render
+# Rutiva en la nube (gratis): Supabase + Render
 
-Esta guía dejó RutaScan funcionando en un enlace fijo que **no depende de tu
+Esta guía dejó Rutiva funcionando en un enlace fijo que **no depende de tu
 PC**: ya está **completado y verificado**.
 
 > ## ✅ <https://rutascan.onrender.com>
@@ -251,7 +251,7 @@ página cada 5 minutos; como siempre hay visita, Render no llega a dormir.
    | Campo | Valor |
    | --- | --- |
    | Monitor Type | **HTTP(s)** |
-   | Friendly Name | `RutaScan` |
+   | Friendly Name | `Rutiva` |
    | URL (or IP) | `https://rutascan.onrender.com/` |
    | Monitoring Interval | **5 minutes** |
 

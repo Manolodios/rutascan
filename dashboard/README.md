@@ -1,15 +1,15 @@
-# RutaScan · Panel web (React)
+# Rutiva · Panel web (React)
 
 Panel de control construido con **React 19 + Vite + Tailwind v4 + shadcn/ui**,
 a partir del bloque [`@efferd/dashboard-2`](https://efferd.com) y **conectado a los
-datos reales de RutaScan** (FastAPI). Es el **único panel** del proyecto: el backend
+datos reales de Rutiva** (FastAPI). Es el **único panel** del proyecto: el backend
 sirve su build en la raíz `/`.
 
 ## Cómo se abre
 
-- **App de Windows (lo normal):** el acceso directo **RutaScan** abre el panel en su
+- **App de Windows (lo normal):** el acceso directo **Rutiva** abre el panel en su
   propia ventana. El programa arranca el backend y carga <http://127.0.0.1:8000/>.
-- **Navegador:** `..\ABRIR RutaScan.bat` → compila si hace falta y abre
+- **Navegador:** `..\ABRIR Rutiva.bat` → compila si hace falta y abre
   <http://127.0.0.1:8000/> (lo sirve el backend desde `../web/`).
 - **Desarrollo:** `npm run dev` → <http://localhost:5173> (proxy a la API en :8000).
 
@@ -54,7 +54,7 @@ src/
     use-hash.ts               hash de la URL como estado
     use-dashboard.ts          carga + refresco cada 30 s (summary, live-map, licencia)
   components/
-    logo.tsx                  marca RutaScan (camión + «RutaScan»)
+    logo.tsx                  marca Rutiva (camión + «Rutiva»)
     login-form.tsx            pantalla de ingreso (cédula + PIN)
     rs-dashboard.tsx          composición del panel
     rs-stats.tsx              KPIs (camiones en ruta, cumplimiento, ítems, alertas)

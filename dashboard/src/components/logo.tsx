@@ -4,7 +4,7 @@ import type React from "react";
 export const BRAND_BLUE = "#dc2626";
 
 /**
- * RutaScan symbol: a cargo truck outline in `currentColor`.
+ * Rutiva symbol: a cargo truck outline in `currentColor`.
  * Used where the wordmark does not fit (collapsed sidebar) and as a mark
  * next to the brand name.
  */
@@ -28,8 +28,8 @@ export const LogoIcon = (props: React.ComponentProps<"svg">) => (
 );
 
 /**
- * RutaScan wordmark: the truck mark plus "Ruta" in the current text colour and
- * "Scan" in brand blue. Size it with font-size utilities (e.g. `text-2xl`).
+ * Rutiva wordmark: the truck mark plus "Ru" in the current text colour and
+ * "tiva" in brand red. Size it with font-size utilities (e.g. `text-2xl`).
  */
 export function Logo({ className }: { className?: string }) {
 	return (
@@ -38,7 +38,7 @@ export function Logo({ className }: { className?: string }) {
 		>
 			<LogoIcon className="shrink-0" style={{ width: "1.05em", height: "1.05em" }} />
 			<span>
-				Ruta<span style={{ color: BRAND_BLUE }}>Scan</span>
+				Ru<span style={{ color: BRAND_BLUE }}>tiva</span>
 			</span>
 		</span>
 	);

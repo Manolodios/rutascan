@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// RutaScan brand palette and theme.
+/// Rutiva brand palette and theme.
 ///
 /// The red family mirrors the landing (`#dc2626` primary, `#ef4444` bright,
 /// `#f87171` soft) so the mobile app, the panel and the site feel like one

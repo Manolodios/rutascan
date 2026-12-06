@@ -108,7 +108,7 @@ function PlatformGate({ onUnlock }: { onUnlock: (key: string) => void }) {
 						Panel de plataforma
 					</div>
 					<p className="text-muted-foreground text-xs">
-						Solo para el operador de RutaScan: vea todas las cuentas, su estado y
+						Solo para el operador de Rutiva: vea todas las cuentas, su estado y
 						los días de licencia que les quedan.
 					</p>
 				</div>
@@ -294,7 +294,7 @@ function PlatformDashboard({ onExit }: { onExit: () => void }) {
 		const url = URL.createObjectURL(blob);
 		const a = document.createElement("a");
 		a.href = url;
-		a.download = `rutascan-empresas-${new Date().toISOString().slice(0, 10)}.csv`;
+		a.download = `rutiva-empresas-${new Date().toISOString().slice(0, 10)}.csv`;
 		document.body.appendChild(a);
 		a.click();
 		document.body.removeChild(a);
@@ -387,7 +387,7 @@ function PlatformDashboard({ onExit }: { onExit: () => void }) {
 								Panel de plataforma
 							</div>
 							<div className="text-muted-foreground text-xs">
-								Operador RutaScan · todas las cuentas
+								Operador Rutiva · todas las cuentas
 							</div>
 						</div>
 						<Badge variant="secondary">Super admin</Badge>

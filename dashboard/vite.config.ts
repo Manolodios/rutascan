@@ -6,7 +6,7 @@ import { defineConfig } from 'vite'
 const BACKEND = process.env.RUTASCAN_BACKEND ?? 'http://127.0.0.1:8000'
 
 // `npm run build:web` copies the build into <project>/web, which is what the
-// RutaScan backend serves at /app (the public landing page owns "/").
+// Rutiva backend serves at /app (the public landing page owns "/").
 // The panel uses hash routing (#/rutas), so all routes live under /app/.
 export default defineConfig({
   base: '/app/',
@@ -19,7 +19,7 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    // Dev: forward API calls to the RutaScan FastAPI backend (avoids CORS).
+    // Dev: forward API calls to the Rutiva FastAPI backend (avoids CORS).
     proxy: {
       '/auth': BACKEND,
       '/api': BACKEND,

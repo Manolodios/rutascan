@@ -27,7 +27,7 @@ def qr_png_bytes(data: str, box_size: int = 8, border: int = 1) -> bytes:
     return buffer.getvalue()
 
 
-def generate_qr_label_sheet(items: list[dict], *, title: str = "RutaScan - Etiquetas QR") -> bytes:
+def generate_qr_label_sheet(items: list[dict], *, title: str = "Rutiva - Etiquetas QR") -> bytes:
     """Render an A4 sheet of labels.
 
     items: [{"payload": str, "title": str, "subtitle": str, "kind": str}]

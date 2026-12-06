@@ -1,15 +1,15 @@
 #requires -Version 5.1
 <#
-  RutaScan - Publicar en Internet (Cloudflare Tunnel, gratis)
+  Rutiva - Publicar en Internet (Cloudflare Tunnel, gratis)
   ------------------------------------------------------------------
   Deja la aplicacion accesible desde CUALQUIER parte (no solo la red
   WiFi de la casa) mediante un enlace HTTPS real de Cloudflare.
 
-  - Si el servidor RutaScan no esta encendido, lo enciende.
+  - Si el servidor Rutiva no esta encendido, lo enciende.
   - Si el tunel ya esta encendido, reutiliza el mismo enlace.
-  - Guarda el enlace en el Escritorio: "URL PUBLICA RutaScan.txt".
+  - Guarda el enlace en el Escritorio: "URL PUBLICA Rutiva.txt".
 
-  Uso: doble clic en "PUBLICAR RutaScan en Internet.bat".
+  Uso: doble clic en "PUBLICAR Rutiva en Internet.bat".
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -19,7 +19,7 @@ $cfDir  = Join-Path $env:LOCALAPPDATA 'RutaScan\tools'
 $cf     = Join-Path $cfDir 'cloudflared.exe'
 $log    = Join-Path $cfDir 'tunnel.log'
 $desk   = [Environment]::GetFolderPath('Desktop')
-$urlTxt = Join-Path $desk 'URL PUBLICA RutaScan.txt'
+$urlTxt = Join-Path $desk 'URL PUBLICA Rutiva.txt'
 $downloadUrl = 'https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe'
 
 function Info { param([string]$m) Write-Host "   $m" }
@@ -28,7 +28,7 @@ function Warn { param([string]$m) Write-Host "   [!] $m" -ForegroundColor Yellow
 
 Write-Host ""
 Write-Host "  =========================================================="
-Write-Host "     RutaScan  -  Publicar en Internet (gratis)"
+Write-Host "     Rutiva  -  Publicar en Internet (gratis)"
 Write-Host "  =========================================================="
 Write-Host ""
 
@@ -43,7 +43,7 @@ if (-not (Test-Path $cf)) {
   Ok "Conector descargado."
 }
 
-# --- 2) Servidor RutaScan encendido? ----------------------------------------
+# --- 2) Servidor Rutiva encendido? ----------------------------------------
 function Test-Backend {
   try {
     $h = Invoke-RestMethod -Uri 'http://127.0.0.1:8000/health' -TimeoutSec 3
@@ -53,7 +53,7 @@ function Test-Backend {
 
 $healthy = Test-Backend
 if (-not $healthy) {
-  Info "El servidor RutaScan no estaba encendido. Encendiendolo..."
+  Info "El servidor Rutiva no estaba encendido. Encendiendolo..."
   $py = Join-Path $root '.venv\Scripts\python.exe'
   if (-not (Test-Path $py)) { $py = 'python' }
   $backend = Join-Path $root 'backend'
@@ -70,7 +70,7 @@ if (-not $healthy) {
     if (Test-Backend) { $healthy = $true; break }
   }
   if ($healthy) { Ok "Servidor encendido." }
-  else { Warn "El servidor no respondio todavia. Abre ABRIR RutaScan.bat y vuelve a intentar." }
+  else { Warn "El servidor no respondio todavia. Abre ABRIR Rutiva.bat y vuelve a intentar." }
 }
 
 # --- 3) Tunel encendido? ----------------------------------------------------
@@ -110,12 +110,12 @@ if (-not $url) {
 # --- 4) Guardar el enlace en el Escritorio ----------------------------------
 $stamp = Get-Date -Format 'yyyy-MM-dd HH:mm'
 $content = @"
-RutaScan - ENLACE PUBLICO (funciona desde cualquier parte del mundo)
+Rutiva - ENLACE PUBLICO (funciona desde cualquier parte del mundo)
 Creado: $stamp
 
   Panel (PC / tablet / navegador):   $url
 
-  Celular (app RutaScan):
+  Celular (app Rutiva):
     1. Abre la app e inicia sesion.
     2. En la pantalla de inicio de sesion, toca "Servidor".
     3. Pega esta direccion:        $url
@@ -123,7 +123,7 @@ Creado: $stamp
 
 Importante: este enlace funciona mientras ESTE PC este encendido y con
 internet. Si el PC se apaga o se reinicia, vuelve a abrir
-"PUBLICAR RutaScan en Internet.bat" y el enlace se renueva (queda guardado
+"PUBLICAR Rutiva en Internet.bat" y el enlace se renueva (queda guardado
 aqui otra vez).
 "@
 Set-Content -Path $urlTxt -Value $content -Encoding UTF8
@@ -138,6 +138,6 @@ Write-Host "       $url" -ForegroundColor White
 Write-Host ""
 Write-Host "   ----------------------------------------------------------"
 Write-Host "   Ya quedo copiado al portapapeles y guardado en el"
-Write-Host "   Escritorio como:  URL PUBLICA RutaScan.txt"
+Write-Host "   Escritorio como:  URL PUBLICA Rutiva.txt"
 Write-Host "   ----------------------------------------------------------"
 Write-Host ""

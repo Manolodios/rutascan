@@ -12,7 +12,7 @@ from app.core.geo import utcnow
 
 
 class Base(DeclarativeBase):
-    """Declarative base for all RutaScan models."""
+    """Declarative base for all Rutiva models."""
 
 
 class UUIDMixin:

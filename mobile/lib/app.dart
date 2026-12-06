@@ -8,8 +8,8 @@ import 'data/session_store.dart';
 import 'data/sync_engine.dart';
 import 'ui/splash_screen.dart';
 
-class RutaScanApp extends StatelessWidget {
-  const RutaScanApp({
+class RutivaApp extends StatelessWidget {
+  const RutivaApp({
     super.key,
     required this.session,
     required this.api,
@@ -28,7 +28,7 @@ class RutaScanApp extends StatelessWidget {
       animation: ThemeController.instance,
       builder: (context, _) {
         return MaterialApp(
-          title: 'RutaScan',
+          title: 'Rutiva',
           debugShowCheckedModeBanner: false,
           theme: buildLightTheme(),
           darkTheme: buildDarkTheme(),

@@ -51,7 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 Icon(Icons.qr_code_2_rounded, size: 28),
                 SizedBox(width: 10),
-                Text('RutaScan'),
+                Text('Rutiva'),
               ],
             ),
             actions: [

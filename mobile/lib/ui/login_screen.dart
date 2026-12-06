@@ -150,7 +150,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         const Center(child: BrandMark(size: 76)),
                         const SizedBox(height: 18),
                         const Text(
-                          'RutaScan',
+                          'Rutiva',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 34,

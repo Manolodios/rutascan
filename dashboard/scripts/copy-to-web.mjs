@@ -1,5 +1,5 @@
 /**
- * Copies the production build into <project>/web, which the RutaScan backend
+ * Copies the production build into <project>/web, which the Rutiva backend
  * (WEB_DIR=<project>/web) serves at http://127.0.0.1:8000/.
  *
  * <project>/web is a generated folder: this script owns it and rewrites it
@@ -16,7 +16,7 @@ const target = resolve(here, '..', '..', 'web')
 try {
   await access(resolve(dist, 'index.html'))
 } catch {
-  console.error('[rutascan] falta dist/index.html - ejecute primero "npm run build"')
+  console.error('[rutiva] falta dist/index.html - ejecute primero "npm run build"')
   process.exit(1)
 }
 
@@ -24,4 +24,4 @@ await rm(target, { recursive: true, force: true })
 await mkdir(target, { recursive: true })
 await cp(dist, target, { recursive: true })
 
-console.log(`[rutascan] panel copiado a ${target}`)
+console.log(`[rutiva] panel copiado a ${target}`)

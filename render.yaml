@@ -1,4 +1,4 @@
-# RutaScan - despliegue gratis en Render (https://render.com)
+# Rutiva - despliegue gratis en Render (https://render.com)
 # ---------------------------------------------------------------------------
 # Uso: Render Dashboard -> "New +" -> "Blueprint" -> elegir este repositorio.
 # Render lee este archivo y crea el servicio web automaticamente. Solo pedira

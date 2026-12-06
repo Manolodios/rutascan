@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     )
 
     # --- App -------------------------------------------------------
-    app_name: str = "RutaScan API"
+    app_name: str = "Rutiva API"
     environment: str = "development"
     debug: bool = True
     api_v1_prefix: str = "/api/v1"

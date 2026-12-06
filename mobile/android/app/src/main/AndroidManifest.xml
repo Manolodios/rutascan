@@ -16,7 +16,7 @@
          PREPARAR CELULAR.bat). El valor de fábrica y el APK publicado usan
          https://rutascan.onrender.com, así que el tráfico normal va cifrado. -->
     <application
-        android:label="RutaScan"
+        android:label="Rutiva"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"

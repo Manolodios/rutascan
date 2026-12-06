@@ -60,7 +60,7 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             } else {
                 logger.warn(
-                    "RutaScan: falta android/key.properties; el APK release quedara SIN FIRMAR."
+                    "Rutiva: falta android/key.properties; el APK release quedara SIN FIRMAR."
                 )
             }
         }

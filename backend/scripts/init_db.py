@@ -44,7 +44,7 @@ def main() -> int:
         )
         return 0
 
-    print("RutaScan database ready.")
+    print("Rutiva database ready.")
     return 0
 
 

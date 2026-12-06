@@ -1,6 +1,6 @@
-# Guion de demostración · RutaScan
+# Guion de demostración · Rutiva
 
-> **Objetivo de la reunión:** que la empresa entienda en 5 minutos que RutaScan
+> **Objetivo de la reunión:** que la empresa entienda en 5 minutos que Rutiva
 > responde dos preguntas — *¿dónde está mi carga?* y *¿qué prueba tengo de cada
 > entrega?* — y acepte probarlo gratis con sus camiones.
 >
@@ -26,7 +26,7 @@
 
 **Di:** *"Don/Doña [nombre], ¿usted sabe hoy a qué hora salió el camión, cuántas entregas lleva y si alguna se la rechazaron? … Exacto: se sabe al final del día, cuando el conductor llama o entrega los papeles. Y cuando hay un reclamo, ¿quién prueba qué pasó?"*
 
-**Di:** *"RutaScan responde esas dos cosas: **dónde está la carga ahora** y **qué prueba tengo de cada entrega**. Se lo muestro en 5 minutos."*
+**Di:** *"Rutiva responde esas dos cosas: **dónde está la carga ahora** y **qué prueba tengo de cada entrega**. Se lo muestro en 5 minutos."*
 
 ### 0:40 – 1:20 · Entrar (mostrar que es real, no un dibujo)
 
@@ -95,7 +95,7 @@
 | *"¿Y si dejo de pagar?"* | *"No hay contrato de permanencia: si no sigue, le entregamos su histórico en Excel y listo."* |
 | *"¿Quién más lo usa?"* | *"Estamos entrando con empresas como la suya; por eso la prueba no tiene costo."* (Nunca inventes clientes.) |
 | *"¿Quién lo programó? ¿qué pasa si te desapareces?"* | *"El código está versionado y se puede auditar o dejar en garantía; el sistema opera solo, no depende de que yo esté presente."* |
-| *"¿Esto reemplaza mi facturación?"* | *"No: RutaScan controla la operación y la evidencia de entrega; la facturación sigue en su sistema."* |
+| *"¿Esto reemplaza mi facturación?"* | *"No: Rutiva controla la operación y la evidencia de entrega; la facturación sigue en su sistema."* |
 
 ## 5. Precio: uno solo, todo incluido
 
@@ -192,5 +192,5 @@ La cuenta la creas tú en 1 minuto:
 
 ---
 
-*Versión imprimible (PDF): `docs/GUION-DEMO-RutaScan.pdf`, generada con
+*Versión imprimible (PDF): `docs/GUION-DEMO-Rutiva.pdf`, generada con
 `tools/guion_demo_pdf.py`.*

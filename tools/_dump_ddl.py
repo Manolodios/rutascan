@@ -1,4 +1,4 @@
-"""Dump the Postgres DDL that SQLAlchemy would emit for the RutaScan models.
+"""Dump the Postgres DDL that SQLAlchemy would emit for the Rutiva models.
 
 Uses a mock engine: nothing is executed, the DDL is only printed.
 Usage (from the project root):

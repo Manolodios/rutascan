@@ -2,7 +2,7 @@
 
 Render's filesystem is ephemeral: anything written under uploads/ at runtime
 disappears on the next deploy or restart. Signatures and delivery photos are
-legal evidence, so they are stored as bytes in Postgres and served by RutaScan
+legal evidence, so they are stored as bytes in Postgres and served by Rutiva
 itself. The URL contains a random UUID, which acts as an unguessable
 capability (the panel needs to render it from an <img> tag, where custom
 headers cannot be attached).

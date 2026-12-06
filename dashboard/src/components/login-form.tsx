@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/auth";
 /** Alta de clientes: el prospecto escribe por WhatsApp y se le crea su empresa. */
 const WHATSAPP_NUMBER = "584121640277";
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-	"Hola, vi RutaScan y quiero probar 30 días con mis camiones.",
+	"Hola, vi Rutiva y quiero probar 30 días con mis camiones.",
 )}`;
 
 export function LoginForm() {

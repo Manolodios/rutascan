@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Genera el guion de demostración de RutaScan en PDF.
+"""Genera el guion de demostración de Rutiva en PDF.
 
-Salida: docs/GUION-DEMO-RutaScan.pdf
+Salida: docs/GUION-DEMO-Rutiva.pdf
 
 Uso:
     .venv\\Scripts\\python.exe tools\\guion_demo_pdf.py
@@ -30,7 +30,7 @@ from reportlab.platypus import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-SALIDA = ROOT / "docs" / "GUION-DEMO-RutaScan.pdf"
+SALIDA = ROOT / "docs" / "GUION-DEMO-Rutiva.pdf"
 
 # --- Paleta ---------------------------------------------------------------
 NAVY = colors.HexColor("#0f172a")
@@ -160,7 +160,7 @@ HISTORIA.append(p(
     "sub",
 ))
 HISTORIA.append(p(
-    "<b>Objetivo de la reunión:</b> que la empresa vea que RutaScan responde dos "
+    "<b>Objetivo de la reunión:</b> que la empresa vea que Rutiva responde dos "
     "preguntas &mdash; <i>¿dónde está mi carga?</i> y <i>¿qué prueba tengo de cada "
     "entrega?</i> &mdash; y que acepte probarlo gratis con sus propios camiones. "
     "<b>Regla de oro:</b> habla de pérdidas, evidencia y control; nunca de tecnología.",
@@ -201,7 +201,7 @@ PASOS = [
            "entregas lleva y si alguna se la rechazaron? ... Exacto: se sabe al final del "
            "día, cuando el conductor llama o entrega los papeles. Y cuando hay un reclamo, "
            "¿quién prueba qué pasó?&raquo;"),
-        di("&laquo;RutaScan responde esas dos cosas: <b>dónde está la carga ahora</b> y "
+        di("&laquo;Rutiva responde esas dos cosas: <b>dónde está la carga ahora</b> y "
            "<b>qué prueba tengo de cada entrega</b>. Se lo muestro en cinco minutos.&raquo;"),
     ]),
     ("0:40 - 1:20 &middot; Entrar (mostrar que es real, no un dibujo)", [
@@ -321,7 +321,7 @@ preguntas = [
      "El código está versionado y se puede auditar o dejar en garantía; el sistema opera solo, no "
      "depende de que yo esté presente."),
     ("¿Esto reemplaza mi facturación?",
-     "No: RutaScan controla la operación y la evidencia de entrega; la facturación sigue en su sistema."),
+     "No: Rutiva controla la operación y la evidencia de entrega; la facturación sigue en su sistema."),
 ]
 filas = [[p("Pregunta", "celdaH"), p("Respuesta corta y honesta", "celdaH")]]
 for preg, resp in preguntas:
@@ -401,7 +401,7 @@ def pie(canvas, doc):
     canvas.line(1.8 * cm, 1.25 * cm, A4[0] - 1.8 * cm, 1.25 * cm)
     canvas.setFont("Helvetica", 7.5)
     canvas.setFillColor(GREY)
-    canvas.drawString(1.8 * cm, 0.9 * cm, "RutaScan  ·  Guion de demostración")
+    canvas.drawString(1.8 * cm, 0.9 * cm, "Rutiva  ·  Guion de demostración")
     canvas.drawRightString(A4[0] - 1.8 * cm, 0.9 * cm, "Página %d" % doc.page)
     canvas.restoreState()
 
@@ -415,8 +415,8 @@ def main():
         rightMargin=1.8 * cm,
         topMargin=1.5 * cm,
         bottomMargin=1.6 * cm,
-        title="RutaScan - Guion de demostración",
-        author="RutaScan",
+        title="Rutiva - Guion de demostración",
+        author="Rutiva",
         subject="Guion de demo comercial",
     )
     marco = Frame(doc.leftMargin, doc.bottomMargin, ANCHO, A4[1] - 3.1 * cm, id="cuerpo")

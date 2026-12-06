@@ -227,10 +227,10 @@ def build_deliveries_pdf(
         rightMargin=10 * mm,
         topMargin=12 * mm,
         bottomMargin=12 * mm,
-        title=f"RutaScan - Reporte de entregas {date_from} a {date_to}",
+        title=f"Rutiva - Reporte de entregas {date_from} a {date_to}",
     )
     elements = [
-        Paragraph(f"<b>RutaScan</b> · Reporte de entregas", styles["Title"]),
+        Paragraph(f"<b>Rutiva</b> · Reporte de entregas", styles["Title"]),
         Paragraph(
             f"{company_name} · {date_from.isoformat()} → {date_to.isoformat()} · "
             f"{len(rows)} eventos",

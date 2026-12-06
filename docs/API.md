@@ -1,4 +1,4 @@
-# RutaScan — Contrato de API (v1)
+# Rutiva — Contrato de API (v1)
 
 Base URL por defecto en desarrollo: `http://localhost:8000`.
 Documentación interactiva: `GET /docs` (OpenAPI) con todos los esquemas.

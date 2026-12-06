@@ -1,5 +1,5 @@
 /*
- * RutaScan - Aplicacion de escritorio (Electron)
+ * Rutiva - Aplicacion de escritorio (Electron)
  * -------------------------------------------------
  * Abre una ventana propia (sin navegador), arranca el backend
  * automaticamente y lo apaga al cerrar la ventana.
@@ -22,11 +22,11 @@ const ORIGIN = `http://127.0.0.1:${PORT}`;
  * RUTASCAN_BIND=0.0.0.0) or set it by hand.
  */
 const BIND = process.env.RUTASCAN_BIND || '127.0.0.1';
-/** The React panel is served under /app by the RutaScan backend (the root is the public landing). */
+/** The React panel is served under /app by the Rutiva backend (the root is the public landing). */
 const HOME = `${ORIGIN}/app/`;
 
 /**
- * Localiza la carpeta del proyecto RutaScan (la que contiene `backend/` y `.venv/`).
+ * Localiza la carpeta del proyecto Rutiva (la que contiene `backend/` y `.venv/`).
  *
  * Orden de busqueda:
  *   1. variable de entorno RUTASCAN_PROJECT
@@ -94,7 +94,7 @@ ul{color:#d4d4d8;font-size:14px}
 <h1>Ruta<span>Scan</span> - no encontre el proyecto</h1>
 <p>La aplicacion necesita la carpeta del proyecto (la que tiene <code>backend</code> y <code>.venv</code>).</p>
 <ul>
-  <li>Ejecute <code>INSTALAR RutaScan.bat</code> desde la carpeta del proyecto y vuelva a abrir la app.</li>
+  <li>Ejecute <code>INSTALAR Rutiva.bat</code> desde la carpeta del proyecto y vuelva a abrir la app.</li>
   <li>O indique la carpeta a mano: variable de entorno <code>RUTASCAN_PROJECT</code>.</li>
 </ul>
 <p>Buscado en:<br><code>${PROJECT}</code></p>
@@ -143,7 +143,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     backgroundColor: '#09090b',
-    title: 'RutaScan',
+    title: 'Rutiva',
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'build', 'icon.png'),
   });
@@ -165,7 +165,7 @@ function createWindow() {
         height: 560,
         parent: win,
         autoHideMenuBar: true,
-        title: 'RutaScan - Etiqueta QR',
+        title: 'Rutiva - Etiqueta QR',
       });
       viewer.setMenuBarVisibility(false);
       viewer.loadURL(url);
@@ -209,7 +209,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(() => {
-    if (process.platform === 'win32') app.setAppUserModelId('RutaScan');
+    if (process.platform === 'win32') app.setAppUserModelId('Rutiva');
     Menu.setApplicationMenu(null);
     healthCheck((ok) => {
       if (!ok) startServer();

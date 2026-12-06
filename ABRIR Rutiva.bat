@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-title RutaScan - NO CIERRES ESTA VENTANA
+title Rutiva - NO CIERRES ESTA VENTANA
 cd /d "%~dp0"
 set "ROOT=%~dp0"
 set "PY=%ROOT%.venv\Scripts\python.exe"
@@ -8,7 +8,7 @@ if not exist "%PY%" set "PY=python"
 
 echo.
 echo   ==========================================================
-echo      RutaScan  -  Sistema de rastreo de carga
+echo      Rutiva  -  Sistema de rastreo de carga
 echo   ==========================================================
 echo.
 
@@ -46,7 +46,7 @@ REM ejecute "PREPARAR CELULAR.bat" (deja RUTASCAN_BIND=0.0.0.0).
 if not defined RUTASCAN_BIND set "RUTASCAN_BIND=127.0.0.1"
 
 echo   ----------------------------------------------------------
-echo    PARA CERRAR RutaScan: cierra esta ventana negra.
+echo    PARA CERRAR Rutiva: cierra esta ventana negra.
 echo   ----------------------------------------------------------
 echo.
 
@@ -58,7 +58,7 @@ pause
 exit /b
 
 :ya_corre
-echo   RutaScan ya estaba abierto. Abriendo el navegador...
+echo   Rutiva ya estaba abierto. Abriendo el navegador...
 start "" "http://127.0.0.1:8000/app/"
 timeout /t 3 >nul
 exit /b

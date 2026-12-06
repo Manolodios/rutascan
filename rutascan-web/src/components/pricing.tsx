@@ -38,7 +38,7 @@ export function Pricing() {
               <p className="mt-3 text-lg text-neutral-300">Listo para hablar con nosotros por WhatsApp</p>
             </div>
             <Button asChild size="lg" className="bg-[#dc1928] hover:bg-[#b91421] text-white">
-              <Link href="https://wa.me/584121640277?text=Hola%2C%20quiero%20probar%20RutaScan" target="_blank" rel="noopener noreferrer">
+              <Link href="https://wa.me/584121640277?text=Hola%2C%20quiero%20probar%20Rutiva" target="_blank" rel="noopener noreferrer">
                 Pedir demo por WhatsApp
               </Link>
             </Button>

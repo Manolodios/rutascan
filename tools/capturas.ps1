@@ -1,5 +1,5 @@
 <#
-  RutaScan - capturas de pantalla del panel (para el README).
+  Rutiva - capturas de pantalla del panel (para el README).
 
   Usa Microsoft Edge en modo oculto y el protocolo de depuracion de Chrome
   (CDP) para: iniciar sesion con el usuario de demostracion, recorrer las
@@ -33,7 +33,7 @@ $port = 9333
 $profile = Join-Path $env:TEMP ('rutascan-capturas-' + [guid]::NewGuid().ToString('N'))
 
 Write-Host ''
-Write-Host '  RutaScan - capturas del panel' -ForegroundColor Cyan
+Write-Host '  Rutiva - capturas del panel' -ForegroundColor Cyan
 Write-Host "  destino: $OutDir" -ForegroundColor Gray
 
 $proc = Start-Process $edge -PassThru -ArgumentList @(

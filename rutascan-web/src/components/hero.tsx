@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
-const APP_URL = "https://rutascan.onrender.com/app";
+const APP_URL = "/app";
 
 export function Hero() {
   return (
     <section id="inicio" className="relative h-screen min-h-[100svh] w-full overflow-hidden bg-transparent">
       <nav className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-6 py-5 md:px-10">
         <Link href="/" className="text-white/90 hover:text-white transition font-medium tracking-tight">
-          RutaScan
+          Rutiva
         </Link>
         <div className="flex items-center gap-4">
           <Button asChild size="sm" className="bg-[#dc1928] hover:bg-[#b91421] text-white border-0">
