@@ -1,6 +1,6 @@
 #requires -Version 5.1
 <#
-  RutaScan - Respaldo semanal de la base de datos
+  Rutiva - Respaldo semanal de la base de datos
   ------------------------------------------------------------------
   Crea un pg_dump comprimido, lo cifra con 7z y guarda el SHA-256.
   Los archivos viven en Documentos\RutaScan-Backups, NUNCA en el repo.

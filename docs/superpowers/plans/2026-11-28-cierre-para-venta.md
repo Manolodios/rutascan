@@ -51,7 +51,7 @@ principales iguales, tarea programada activa y documento con el procedimiento.
 **Estado:** completado (30/11/2026). `pg_dump` 17.7 → archivo de 71.946 bytes;
 restauración en PostgreSQL 17.7 local con 12/12 tablas y conteos idénticos
 (258 entregas, 159 líneas, 25 rutas, 6 usuarios). Respaldo semanal cifrado con
-`tools/respaldo_rutascan.ps1`, tarea de Windows domingos 20:00, retención 8,
+`tools/respaldo_rutiva.ps1`, tarea de Windows domingos 20:00, retención 8,
 descifrado y restauración verificados.
 
 ### 3. APK: prueba funcional en emulador y límite del dispositivo real

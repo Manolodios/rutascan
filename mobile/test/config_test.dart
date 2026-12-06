@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rutascan/core/config.dart';
-import 'package:rutascan/data/session_store.dart';
+import 'package:rutiva/core/config.dart';
+import 'package:rutiva/data/session_store.dart';
 
 void main() {
   test('la URL del backend no lleva barra final', () {

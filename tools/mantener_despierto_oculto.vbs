@@ -1,4 +1,4 @@
-' RutaScan - lanza el keep-alive sin ventana visible.
+' Rutiva - lanza el keep-alive sin ventana visible.
 ' WScript.Shell.Run con estilo 0 crea la consola oculta desde el
 ' principio, asi que no hay destello. El -WindowStyle Hidden de
 ' powershell, por si solo, siempre destella un instante.

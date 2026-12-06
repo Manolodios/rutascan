@@ -1,6 +1,6 @@
 #requires -Version 5.1
 <#
-  RutaScan - Mantener despierta la pagina de Internet
+  Rutiva - Mantener despierta la pagina de Internet
   ------------------------------------------------------------------
   Render (plan gratis) duerme el servicio 15 minutos despues de la ultima
   visita. El primer acceso tras dormir tarda ~30-60 segundos (se ve
@@ -164,7 +164,7 @@ if ($Ping) { [void](Visit-Pagina); return }
 
 Write-Host ''
 Write-Host '  =========================================================='
-Write-Host '     RutaScan  -  Mantener despierta la pagina'
+Write-Host '     Rutiva  -  Mantener despierta la pagina'
 Write-Host '  =========================================================='
 Write-Host ''
 

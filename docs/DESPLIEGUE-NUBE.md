@@ -190,7 +190,7 @@ En la app instalada:
   supabase.com y pulse **Restore**; no se pierden datos.
 - **Respaldos: implementados y probados (30/11/2026).** El plan gratuito de
   Supabase no incluye copias automáticas. En este PC quedó:
-  1. `tools/respaldo_rutascan.ps1`: `pg_dump` 17.7 contra el *session pooler*
+  1. `tools/respaldo_rutiva.ps1`: `pg_dump` 17.7 contra el *session pooler*
      (puerto 5432), comprime y cifra con 7z (`-mhe=on`), verifica el archivo,
      guarda el SHA-256 y aplica retención de 8 copias. La contraseña del
      respaldo se lee de `CLAVES.txt` (`RESPALDO_BD_PASSWORD`); sin ese archivo
