@@ -33,7 +33,7 @@ export default function Home() {
       <div className="relative z-10">
         <Hero />
 
-        <section className="relative py-20 sm:py-28">
+        <section id="como-funciona" className="relative py-20 sm:py-28">
           <div className="mx-auto max-w-6xl px-4">
             <div className="text-center">
               <p className="text-sm uppercase tracking-[0.4em] text-white/50">Cómo funciona</p>

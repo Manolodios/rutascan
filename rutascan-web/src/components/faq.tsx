@@ -60,6 +60,7 @@ export function FAQ() {
                 </div>
                 <div
                   id={`faq-answer-${index}`}
+                  aria-hidden={!isOpen}
                   className={cn(
                     "grid transition-all duration-300",
                     isOpen ? "mt-3 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"

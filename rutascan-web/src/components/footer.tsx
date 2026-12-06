@@ -17,8 +17,8 @@ export function Footer() {
             <Link href="#inicio" className="hover:text-white transition">
               Inicio
             </Link>
-            <Link href="#panel" className="hover:text-white transition">
-              Panel
+            <Link href="#como-funciona" className="hover:text-white transition">
+              Cómo funciona
             </Link>
             <Link href="#precios" className="hover:text-white transition">
               Precios
