@@ -4,6 +4,7 @@ import { OnboardingCard } from "@/components/onboarding-card";
 import { RsActivity } from "@/components/rs-activity";
 import { RsLicenseCard } from "@/components/rs-license-card";
 import { RsDriversStatus } from "@/components/rs-drivers-status";
+import { RsHourlyChart } from "@/components/rs-hourly-chart";
 import { RsRoutesStatus } from "@/components/rs-routes-status";
 import { RsStats } from "@/components/rs-stats";
 import { RsTrucksTable } from "@/components/rs-trucks-table";
@@ -85,6 +86,7 @@ export function RsDashboard() {
 				<RsTrucksTable liveMap={liveMap} />
 				{user?.role === "ADMIN" ? <RsLicenseCard license={license} /> : null}
 				<RsActivity activity={summary.recent_activity} />
+				<RsHourlyChart summary={summary} />
 			</div>
 
 			{summary.deliveries.returns_pending > 0 ? (

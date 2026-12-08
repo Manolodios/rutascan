@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, timedelta
+from zoneinfo import ZoneInfo
 
 import sqlalchemy as sa
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.config import get_settings
 from app.core.geo import ensure_utc, local_day_start_utc, local_today, utcnow
 from app.models.company import Company
 from app.models.delivery import DeliveryLog
@@ -166,8 +168,33 @@ def dashboard_summary(db: Session, company: Company, day: date | None = None) ->
             "complete": all(value > 0 for value in setup_counts.values()),
         },
         "weekly": weekly_stats(db, company_id, days=7),
+        "hourly": hourly_stats(db, company_id, day),
         "recent_activity": recent_activity(db, company_id, limit=12),
     }
+
+
+def hourly_stats(db: Session, company_id: uuid.UUID, day: date) -> list[dict]:
+    """Scans of `day` bucketed by local hour (0-23), split by action.
+
+    Bucketing happens in Python so the result is identical on SQLite (tests)
+    and PostgreSQL (production), where timezone SQL functions differ.
+    """
+    day_start = local_day_start_utc(day)
+    rows = db.execute(
+        sa.select(DeliveryLog.server_timestamp_utc, DeliveryLog.action).where(
+            DeliveryLog.company_id == company_id,
+            DeliveryLog.server_timestamp_utc >= day_start,
+            DeliveryLog.server_timestamp_utc < day_start + timedelta(days=1),
+        )
+    ).all()
+    tz = ZoneInfo(get_settings().report_timezone)
+    buckets = {hour: {"hour": hour, "DELIVER": 0, "REJECT": 0} for hour in range(24)}
+    for timestamp, action in rows:
+        if action.value not in ("DELIVER", "REJECT"):
+            continue
+        hour = ensure_utc(timestamp).astimezone(tz).hour
+        buckets[hour][action.value] += 1
+    return list(buckets.values())
 
 
 def weekly_stats(db: Session, company_id: uuid.UUID, days: int = 7) -> list[dict]:

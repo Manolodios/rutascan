@@ -282,6 +282,7 @@ export type DashboardSummary = {
 		complete: boolean;
 	};
 	weekly: Array<{ date: string; DELIVER: number; REJECT: number; LOAD: number }>;
+	hourly: Array<{ hour: number; DELIVER: number; REJECT: number }>;
 	recent_activity: ActivityRow[];
 };
 
