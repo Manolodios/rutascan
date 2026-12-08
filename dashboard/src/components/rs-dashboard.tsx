@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OnboardingCard } from "@/components/onboarding-card";
 import { RsActivity } from "@/components/rs-activity";
+import { RsLicenseBanner } from "@/components/rs-license-banner";
 import { RsLicenseCard } from "@/components/rs-license-card";
 import { RsDriversStatus } from "@/components/rs-drivers-status";
 import { RsHourlyChart } from "@/components/rs-hourly-chart";
@@ -69,6 +70,8 @@ export function RsDashboard() {
 					{error}
 				</div>
 			) : null}
+
+			{user?.role === "ADMIN" ? <RsLicenseBanner license={license} /> : null}
 
 			{user?.role === "ADMIN" && summary.setup ? (
 				<OnboardingCard
