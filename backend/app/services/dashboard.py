@@ -8,7 +8,7 @@ from datetime import date, timedelta
 import sqlalchemy as sa
 from sqlalchemy.orm import Session, joinedload
 
-from app.core.geo import ensure_utc, local_today, utcnow
+from app.core.geo import ensure_utc, local_day_start_utc, local_today, utcnow
 from app.models.company import Company
 from app.models.delivery import DeliveryLog
 from app.models.enums import DetailStatus, Role, RouteStatus
@@ -80,6 +80,30 @@ def dashboard_summary(db: Session, company: Company, day: date | None = None) ->
     )
     active_trucks = routes_by_status.get(RouteStatus.IN_PROGRESS.value, 0)
 
+    # Driver coverage for the day: how many of the active drivers already
+    # produced at least one scan since local midnight.
+    drivers_total = int(
+        db.scalar(
+            sa.select(sa.func.count()).select_from(User).where(
+                User.company_id == company_id,
+                User.is_active.is_(True),
+                User.role == Role.DRIVER,
+            )
+        )
+        or 0
+    )
+    day_start = local_day_start_utc(day)
+    drivers_active_today = int(
+        db.scalar(
+            sa.select(sa.func.count(sa.distinct(DeliveryLog.driver_id))).where(
+                DeliveryLog.company_id == company_id,
+                DeliveryLog.server_timestamp_utc >= day_start,
+                DeliveryLog.server_timestamp_utc < day_start + timedelta(days=1),
+            )
+        )
+        or 0
+    )
+
     # First-run checklist: real counts so the panel can hide each completed step.
     products_total = int(
         db.scalar(
@@ -131,6 +155,7 @@ def dashboard_summary(db: Session, company: Company, day: date | None = None) ->
             "completed": routes_by_status.get(RouteStatus.COMPLETED.value, 0),
         },
         "trucks": {"total": trucks_total, "active_on_route": active_trucks},
+        "drivers": {"total": drivers_total, "active_today": drivers_active_today},
         "deliveries": {**delivery_stats, "completion_pct": round(completion, 1)},
         "alerts": {
             "security_events_24h": sum(alerts_by_type.values()),

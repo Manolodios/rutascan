@@ -264,6 +264,7 @@ export type DashboardSummary = {
 	date: string;
 	routes: { total: number; pending: number; in_progress: number; completed: number };
 	trucks: { total: number; active_on_route: number };
+	drivers: { total: number; active_today: number };
 	deliveries: {
 		assigned: number;
 		delivered: number;
