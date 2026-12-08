@@ -47,6 +47,7 @@ import {
 import { formatDateTime, formatInteger, formatLongDate, formatPercent, todayISO } from "@/lib/format";
 import { errorMessage } from "@/lib/mutate";
 import { useAsyncData } from "@/lib/use-async";
+import { useHash } from "@/lib/use-hash";
 
 /** Empty-string option value is not allowed by Radix Select. */
 const NONE = "__none__";
@@ -55,6 +56,18 @@ export function RoutesView() {
 	const [day, setDay] = useState(todayISO());
 	const [manifestId, setManifestId] = useState<string | null>(null);
 	const [creating, setCreating] = useState(false);
+	const hash = useHash();
+	const deepLinkRoute = new URLSearchParams(hash.split("?")[1] ?? "").get("ruta");
+	const openedDeepLink = useRef(false);
+
+	// `#/rutas?ruta=<id>` (from the dashboard returns banner) opens that
+	// route's manifest once, then clears the query from the address bar.
+	useEffect(() => {
+		if (!deepLinkRoute || openedDeepLink.current) return;
+		openedDeepLink.current = true;
+		setManifestId(deepLinkRoute);
+		window.location.hash = "#/rutas";
+	}, [deepLinkRoute]);
 
 	const state = useAsyncData<RouteOut[]>(
 		() => api<RouteOut[]>(`/api/v1/admin/routes?day=${day}`),

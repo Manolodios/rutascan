@@ -4,6 +4,7 @@ import { OnboardingCard } from "@/components/onboarding-card";
 import { RsActivity } from "@/components/rs-activity";
 import { RsLicenseBanner } from "@/components/rs-license-banner";
 import { RsLicenseCard } from "@/components/rs-license-card";
+import { RsReturnsBanner } from "@/components/rs-returns-banner";
 import { RsDriversStatus } from "@/components/rs-drivers-status";
 import { RsHourlyChart } from "@/components/rs-hourly-chart";
 import { RsRoutesStatus } from "@/components/rs-routes-status";
@@ -93,10 +94,7 @@ export function RsDashboard() {
 			</div>
 
 			{summary.deliveries.returns_pending > 0 ? (
-				<div className="rounded-xl border border-amber-300/60 bg-amber-50 px-5 py-4 text-amber-900 text-sm dark:bg-amber-950/30 dark:text-amber-200">
-					<strong>{summary.deliveries.returns_pending} devolución(es) pendiente(s):</strong>{" "}
-					ítems rechazados que deben reingresar a bodega al finalizar la ruta.
-				</div>
+				<RsReturnsBanner liveMap={liveMap} summary={summary} />
 			) : null}
 		</div>
 	);

@@ -88,13 +88,14 @@ function DriverRouter() {
 
 function Router() {
 	const hash = useHash();
+	const path = hash.split("?")[0];
 	const { user } = useAuth();
-	const route = ROUTES[hash];
+	const route = ROUTES[path];
 	const blocked = Boolean(route?.adminOnly) && user?.role !== "ADMIN";
 
 	// Driver routes that shouldn't be accessible to admin/warehouse
 	const driverOnlyRoutes = ["#/mi-ruta", "#/mi-historial"];
-	const isDriverRoute = driverOnlyRoutes.includes(hash);
+	const isDriverRoute = driverOnlyRoutes.includes(path);
 
 	useEffect(() => {
 		if (blocked) {
