@@ -82,6 +82,7 @@ class _LoginScreenState extends State<LoginScreen> {
         cedula: cedula,
         pin: pin,
       );
+      await widget.sync.onSessionChanged();
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(

@@ -2,159 +2,292 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'models.dart';
+import 'queue_owner.dart';
 
 /// Local SQLite database: offline scan queue, pending proof-of-delivery files
 /// and the last known manifest (so drivers can work with zero signal).
+///
+/// Every queue row carries its owner (user + license + backend). The same
+/// phone can be used by different drivers without leaking or syncing each
+/// other's scans.
 class LocalDb {
-  LocalDb._();
+  LocalDb._()
+      : _factory = null,
+        _path = null;
+
+  /// Test-only constructor: allows an FFI factory and an isolated database
+  /// path instead of the Android sqflite plugin.
+  LocalDb.forTesting(DatabaseFactory factory, {String? path})
+      : _factory = factory,
+        _path = path ?? inMemoryDatabasePath;
 
   static final LocalDb instance = LocalDb._();
 
+  static const _schemaVersion = 2;
+
+  final DatabaseFactory? _factory;
+  final String? _path;
   Database? _db;
 
   Future<Database> get _database async => _db ??= await _open();
 
   Future<Database> _open() async {
-    final dir = await getDatabasesPath();
-    final path = join(dir, 'rutascan_local.db');
-    return openDatabase(
-      path,
-      version: 1,
-      onCreate: (db, version) async {
-        await db.execute('''
-          CREATE TABLE pending_scans (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            scan_uuid TEXT NOT NULL UNIQUE,
-            qr_code TEXT NOT NULL,
-            action TEXT NOT NULL,
-            latitude REAL NOT NULL,
-            longitude REAL NOT NULL,
-            gps_accuracy REAL,
-            scan_timestamp_utc TEXT NOT NULL,
-            rejection_reason TEXT,
-            rejection_notes TEXT,
-            pod_signature_url TEXT,
-            pod_photo_url TEXT,
-            failed INTEGER NOT NULL DEFAULT 0,
-            last_error TEXT,
-            attempt_count INTEGER NOT NULL DEFAULT 0,
-            created_at TEXT NOT NULL
-          )
-        ''');
-        await db.execute('''
-          CREATE TABLE pod_pending (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            scan_uuid TEXT NOT NULL,
-            kind TEXT NOT NULL,
-            local_path TEXT NOT NULL,
-            created_at TEXT NOT NULL
-          )
-        ''');
-        await db.execute('''
-          CREATE TABLE manifest_cache (
-            id INTEGER PRIMARY KEY,
-            payload TEXT NOT NULL,
-            cached_at TEXT NOT NULL
-          )
-        ''');
-      },
+    final path =
+        _path ?? join(await getDatabasesPath(), 'rutascan_local.db');
+    final options = OpenDatabaseOptions(
+      version: _schemaVersion,
+      onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
+    return (_factory ?? databaseFactory).openDatabase(path, options: options);
+  }
+
+  Future<void> close() async {
+    final db = _db;
+    _db = null;
+    await db?.close();
+  }
+
+  Future<void> _onCreate(Database db, int version) async {
+    await db.execute('''
+      CREATE TABLE pending_scans (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        scan_uuid TEXT NOT NULL UNIQUE,
+        qr_code TEXT NOT NULL,
+        action TEXT NOT NULL,
+        latitude REAL NOT NULL,
+        longitude REAL NOT NULL,
+        gps_accuracy REAL,
+        scan_timestamp_utc TEXT NOT NULL,
+        route_id TEXT,
+        rejection_reason TEXT,
+        rejection_notes TEXT,
+        pod_signature_url TEXT,
+        pod_photo_url TEXT,
+        failed INTEGER NOT NULL DEFAULT 0,
+        last_error TEXT,
+        attempt_count INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        owner_user_id TEXT NOT NULL DEFAULT '',
+        owner_license_key TEXT NOT NULL DEFAULT '',
+        owner_server_url TEXT NOT NULL DEFAULT ''
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE pod_pending (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        scan_uuid TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        local_path TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        owner_user_id TEXT NOT NULL DEFAULT '',
+        owner_license_key TEXT NOT NULL DEFAULT '',
+        owner_server_url TEXT NOT NULL DEFAULT ''
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE manifest_cache (
+        id INTEGER PRIMARY KEY,
+        payload TEXT NOT NULL,
+        cached_at TEXT NOT NULL
+      )
+    ''');
+    await _createOwnerIndexes(db);
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      for (final table in ['pending_scans', 'pod_pending']) {
+        await db.execute(
+          "ALTER TABLE $table ADD COLUMN owner_user_id TEXT NOT NULL DEFAULT ''",
+        );
+        await db.execute(
+          "ALTER TABLE $table ADD COLUMN owner_license_key TEXT NOT NULL DEFAULT ''",
+        );
+        await db.execute(
+          "ALTER TABLE $table ADD COLUMN owner_server_url TEXT NOT NULL DEFAULT ''",
+        );
+      }
+      await db.execute('ALTER TABLE pending_scans ADD COLUMN route_id TEXT');
+      await _createOwnerIndexes(db);
+    }
+  }
+
+  Future<void> _createOwnerIndexes(Database db) async {
+    await db.execute('''
+      CREATE INDEX idx_pending_scans_owner
+      ON pending_scans(
+        owner_user_id, owner_license_key, owner_server_url, failed, id
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX idx_pod_pending_owner
+      ON pod_pending(owner_user_id, owner_license_key, owner_server_url, id)
+    ''');
   }
 
   // ------------------------------------------------------------ scan queue --
-  Future<void> enqueuePendingScan(PendingScan scan) async {
+  Future<void> enqueuePendingScan(
+    PendingScan scan, {
+    required QueueOwner owner,
+  }) async {
     final db = await _database;
     await db.insert(
       'pending_scans',
-      scan.toRow(),
+      {...scan.toRow(), ...owner.toColumns()},
       conflictAlgorithm: ConflictAlgorithm.ignore,
     );
   }
 
-  Future<List<PendingScan>> pendingScans({bool includeFailed = false}) async {
+  Future<List<PendingScan>> pendingScans({
+    required QueueOwner owner,
+    bool includeFailed = false,
+    int? limit,
+  }) async {
     final db = await _database;
+    final where = includeFailed
+        ? owner.whereClause
+        : '${owner.whereClause} AND failed = 0';
     final rows = await db.query(
       'pending_scans',
-      where: includeFailed ? null : 'failed = 0',
+      where: where,
+      whereArgs: owner.whereArgs,
       orderBy: 'id ASC',
+      limit: limit,
     );
     return rows.map(PendingScan.fromRow).toList(growable: false);
   }
 
-  Future<int> countPending() async {
+  Future<int> countPending(QueueOwner owner) async {
     final db = await _database;
-    final rows =
-        await db.rawQuery('SELECT COUNT(*) AS c FROM pending_scans WHERE failed = 0');
+    final rows = await db.rawQuery(
+      'SELECT COUNT(*) AS c FROM pending_scans '
+      'WHERE ${owner.whereClause} AND failed = 0',
+      owner.whereArgs,
+    );
     return (rows.first['c'] as int?) ?? 0;
   }
 
-  Future<int> countFailed() async {
+  Future<int> countFailed(QueueOwner owner) async {
     final db = await _database;
-    final rows =
-        await db.rawQuery('SELECT COUNT(*) AS c FROM pending_scans WHERE failed = 1');
+    final rows = await db.rawQuery(
+      'SELECT COUNT(*) AS c FROM pending_scans '
+      'WHERE ${owner.whereClause} AND failed = 1',
+      owner.whereArgs,
+    );
     return (rows.first['c'] as int?) ?? 0;
   }
 
-  Future<void> deleteScan(String scanUuid) async {
+  Future<void> deleteScan(
+    String scanUuid, {
+    required QueueOwner owner,
+  }) async {
     final db = await _database;
-    await db.delete('pending_scans', where: 'scan_uuid = ?', whereArgs: [scanUuid]);
+    await db.delete(
+      'pending_scans',
+      where: 'scan_uuid = ? AND ${owner.whereClause}',
+      whereArgs: [scanUuid, ...owner.whereArgs],
+    );
   }
 
-  Future<void> markScanFailed(String scanUuid, String error) async {
+  Future<void> markScanFailed(
+    String scanUuid,
+    String error, {
+    required QueueOwner owner,
+  }) async {
     final db = await _database;
     await db.update(
       'pending_scans',
       {'failed': 1, 'last_error': error},
-      where: 'scan_uuid = ?',
-      whereArgs: [scanUuid],
+      where: 'scan_uuid = ? AND ${owner.whereClause}',
+      whereArgs: [scanUuid, ...owner.whereArgs],
     );
   }
 
-  Future<void> clearScanFailure(String scanUuid) async {
+  Future<void> clearScanFailure(
+    String scanUuid, {
+    required QueueOwner owner,
+  }) async {
     final db = await _database;
     await db.update(
       'pending_scans',
       {'failed': 0, 'last_error': null},
-      where: 'scan_uuid = ?',
-      whereArgs: [scanUuid],
+      where: 'scan_uuid = ? AND ${owner.whereClause}',
+      whereArgs: [scanUuid, ...owner.whereArgs],
     );
   }
 
   /// Injects a previously uploaded PoD URL into a queued scan so it travels
   /// with the offline batch. Returns false when the scan is no longer queued.
-  Future<bool> injectPodUrl(String scanUuid, String kind, String url) async {
+  Future<bool> injectPodUrl(
+    String scanUuid,
+    String kind,
+    String url, {
+    required QueueOwner owner,
+  }) async {
     final db = await _database;
     final column = kind == 'signature' ? 'pod_signature_url' : 'pod_photo_url';
     final updated = await db.update(
       'pending_scans',
       {column: url},
-      where: 'scan_uuid = ? AND failed = 0',
-      whereArgs: [scanUuid],
+      where: 'scan_uuid = ? AND failed = 0 AND ${owner.whereClause}',
+      whereArgs: [scanUuid, ...owner.whereArgs],
     );
     return updated > 0;
   }
 
-  // ------------------------------------------------------------- pod queue --
-  Future<void> addPodPending(PodPending pod) async {
+  /// Rows created before schema v2 have no owner. They are adopted by the
+  /// first authenticated session that opens the queue, exactly once.
+  Future<void> claimLegacyQueue(QueueOwner owner) async {
     final db = await _database;
-    await db.insert('pod_pending', pod.toRow());
+    for (final table in ['pending_scans', 'pod_pending']) {
+      await db.update(
+        table,
+        owner.toColumns(),
+        where: "owner_user_id = ''",
+      );
+    }
   }
 
-  Future<List<PodPending>> podPendings() async {
+  // ------------------------------------------------------------- pod queue --
+  Future<void> addPodPending(
+    PodPending pod, {
+    required QueueOwner owner,
+  }) async {
     final db = await _database;
-    final rows = await db.query('pod_pending', orderBy: 'id ASC');
+    await db.insert('pod_pending', {...pod.toRow(), ...owner.toColumns()});
+  }
+
+  Future<List<PodPending>> podPendings({required QueueOwner owner}) async {
+    final db = await _database;
+    final rows = await db.query(
+      'pod_pending',
+      where: owner.whereClause,
+      whereArgs: owner.whereArgs,
+      orderBy: 'id ASC',
+    );
     return rows.map(PodPending.fromRow).toList(growable: false);
   }
 
-  Future<int> countPodPending() async {
+  Future<int> countPodPending(QueueOwner owner) async {
     final db = await _database;
-    final rows = await db.rawQuery('SELECT COUNT(*) AS c FROM pod_pending');
+    final rows = await db.rawQuery(
+      'SELECT COUNT(*) AS c FROM pod_pending WHERE ${owner.whereClause}',
+      owner.whereArgs,
+    );
     return (rows.first['c'] as int?) ?? 0;
   }
 
-  Future<void> deletePodPending(int id) async {
+  Future<void> deletePodPending(
+    int id, {
+    required QueueOwner owner,
+  }) async {
     final db = await _database;
-    await db.delete('pod_pending', where: 'id = ?', whereArgs: [id]);
+    await db.delete(
+      'pod_pending',
+      where: 'id = ? AND ${owner.whereClause}',
+      whereArgs: [id, ...owner.whereArgs],
+    );
   }
 
   // -------------------------------------------------------- manifest cache --

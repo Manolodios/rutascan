@@ -22,6 +22,7 @@ class ApiClient {
 
   final SessionStore session;
   final http.Client _client;
+  ApiException? _lastRefreshError;
 
   Uri _uri(String path) => Uri.parse('${session.effectiveServerUrl}$path');
 
@@ -139,7 +140,14 @@ class ApiClient {
     try {
       var response = await send();
       if (response.statusCode == 401 && session.refreshToken != null) {
-        if (await _refreshTokens()) response = await send();
+        if (await _refreshTokens()) {
+          response = await send();
+        } else {
+          final refreshError = _lastRefreshError;
+          if (refreshError != null && refreshError.isTransient) {
+            throw refreshError;
+          }
+        }
       }
       return _decode(response);
     } on TimeoutException {
@@ -161,6 +169,10 @@ class ApiClient {
     } on ApiException catch (e) {
       if (e.isAuth && session.refreshToken != null) {
         if (await _refreshTokens()) return await run();
+        final refreshError = _lastRefreshError;
+        if (refreshError != null && refreshError.isTransient) {
+          throw refreshError;
+        }
       }
       rethrow;
     }
@@ -177,8 +189,13 @@ class ApiClient {
         withAuth: false,
       );
       await session.updateTokens(response);
+      _lastRefreshError = null;
       return true;
+    } on ApiException catch (e) {
+      _lastRefreshError = e;
+      return false;
     } catch (_) {
+      _lastRefreshError = null;
       return false;
     }
   }

@@ -37,11 +37,16 @@ class ScanScreen extends StatefulWidget {
     required this.action,
     required this.repository,
     required this.sync,
+    this.routeId,
   });
 
   final String action; // LOAD | DELIVER | REJECT
   final Repository repository;
   final SyncEngine sync;
+
+  /// Route loaded when the manifest was shown; persisted with each scan so a
+  /// night shift that syncs after midnight still resolves the right route.
+  final String? routeId;
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
@@ -160,6 +165,7 @@ class _ScanScreenState extends State<ScanScreen> {
         qrCode: qr,
         action: widget.action,
         location: location,
+        routeId: widget.routeId,
         rejectionReason: reasonCode,
         rejectionNotes: notes,
       );

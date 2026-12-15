@@ -13,15 +13,19 @@ import '../services/location_service.dart';
 import 'api_client.dart';
 import 'local_db.dart';
 import 'models.dart';
+import 'queue_owner.dart';
 
 /// Offline-first synchronization engine.
 ///
 /// * live scans go straight to the server when connectivity looks good
 /// * otherwise (or when the request fails mid-flight) they are queued in the
 ///   local database with their client-generated `scan_uuid`
-/// * the queue is flushed in one atomic batch (`sync-batch`), item by item
+/// * the queue is drained in batches (`sync-batch`), item by item
 /// * PoD artifacts are uploaded and attached afterwards (`pod` +
 ///   `pod-attach`), or injected into still-queued scans
+///
+/// Queue rows are scoped to the authenticated [QueueOwner]; switching users
+/// on the same phone never reads, counts or uploads another driver's scans.
 class SyncEngine extends ChangeNotifier {
   SyncEngine({required this.api, required this.db});
 
@@ -48,11 +52,13 @@ class SyncEngine extends ChangeNotifier {
 
   bool get hasPending => pendingCount > 0 || podPendingCount > 0;
 
+  QueueOwner? get _owner => QueueOwner.fromSession(api.session);
+
   Future<void> start() async {
     if (_started) return;
     _started = true;
 
-    await refreshCounters();
+    await onSessionChanged();
 
     try {
       final results = await _connectivity.checkConnectivity();
@@ -74,6 +80,16 @@ class SyncEngine extends ChangeNotifier {
     });
   }
 
+  /// Must be called after login/logout so counters, PoD files and the legacy
+  /// queue follow the session that is actually active.
+  Future<void> onSessionChanged() async {
+    final owner = _owner;
+    if (owner != null) {
+      await db.claimLegacyQueue(owner);
+    }
+    await refreshCounters();
+  }
+
   bool _isConnected(List<ConnectivityResult> results) =>
       results.any((r) => r != ConnectivityResult.none);
 
@@ -85,6 +101,7 @@ class SyncEngine extends ChangeNotifier {
     required String qrCode,
     required String action,
     required ScanLocation location,
+    String? routeId,
     String? rejectionReason,
     String? rejectionNotes,
   }) async {
@@ -96,27 +113,42 @@ class SyncEngine extends ChangeNotifier {
       );
     }
 
-    final scanUuid = const Uuid().v4();
-    final payload = <String, dynamic>{
-      'scan_uuid': scanUuid,
-      'qr_code': qrCode,
-      'action': action,
-      'latitude': location.latitude,
-      'longitude': location.longitude,
-      if (location.accuracy != null) 'gps_accuracy_m': location.accuracy,
-      'is_mocked_location': location.isMocked,
-      'scan_timestamp_utc': location.capturedAtUtc.toIso8601String(),
-      if (rejectionReason != null) 'rejection_reason': rejectionReason,
-      if (rejectionNotes != null && rejectionNotes.isNotEmpty)
-        'rejection_notes': rejectionNotes,
-    };
+    final pending = PendingScan(
+      scanUuid: const Uuid().v4(),
+      qrCode: qrCode,
+      action: action,
+      latitude: location.latitude,
+      longitude: location.longitude,
+      gpsAccuracy: location.accuracy,
+      scanTimestampUtc: location.capturedAtUtc.toIso8601String(),
+      routeId: routeId,
+      rejectionReason: rejectionReason,
+      rejectionNotes: rejectionNotes,
+      createdAt: DateTime.now().toUtc().toIso8601String(),
+    );
+
+    final validationError = pending.validationError;
+    if (validationError != null) {
+      throw _validationException(validationError);
+    }
+
+    final owner = _owner;
+    if (owner == null) {
+      throw ApiException(
+        statusCode: 401,
+        code: 'SESSION_REQUIRED',
+        detail: 'Inicie sesión para registrar escaneos.',
+      );
+    }
 
     if (_online) {
       try {
-        final response =
-            await api.postJson('/api/v1/mobile/deliveries/scan', payload);
+        final response = await api.postJson(
+          '/api/v1/mobile/deliveries/scan',
+          pending.toScanItemJson(),
+        );
         return ScanOutcome(
-          scanUuid: scanUuid,
+          scanUuid: pending.scanUuid,
           ok: true,
           queued: false,
           duplicate: response['duplicate'] == true,
@@ -126,31 +158,21 @@ class SyncEngine extends ChangeNotifier {
           productDescription: response['product_description'] as String?,
         );
       } on ApiException catch (e) {
-        if (!e.isNetwork) rethrow; // business rule or license error
-        // Network died mid-flight: fall through and queue locally.
-        _online = false;
-        notifyListeners();
+        // Business rule/license errors must reach the UI; connectivity,
+        // throttling and 5xx errors are retried through the local queue.
+        if (!e.isTransient) rethrow;
+        if (e.isNetwork) {
+          _online = false;
+          notifyListeners();
+        }
       }
     }
 
-    await db.enqueuePendingScan(
-      PendingScan(
-        scanUuid: scanUuid,
-        qrCode: qrCode,
-        action: action,
-        latitude: location.latitude,
-        longitude: location.longitude,
-        gpsAccuracy: location.accuracy,
-        scanTimestampUtc: location.capturedAtUtc.toIso8601String(),
-        rejectionReason: rejectionReason,
-        rejectionNotes: rejectionNotes,
-        createdAt: DateTime.now().toUtc().toIso8601String(),
-      ),
-    );
+    await db.enqueuePendingScan(pending, owner: owner);
     await refreshCounters();
     _scheduleRetry();
     return ScanOutcome(
-      scanUuid: scanUuid,
+      scanUuid: pending.scanUuid,
       ok: true,
       queued: true,
       duplicate: false,
@@ -168,6 +190,15 @@ class SyncEngine extends ChangeNotifier {
     required String kind,
     required Uint8List bytes,
   }) async {
+    final owner = _owner;
+    if (owner == null) {
+      throw ApiException(
+        statusCode: 401,
+        code: 'SESSION_REQUIRED',
+        detail: 'Inicie sesión para guardar evidencias.',
+      );
+    }
+
     if (_online) {
       try {
         final upload = await api.uploadPod(
@@ -193,17 +224,23 @@ class SyncEngine extends ChangeNotifier {
         } on ApiException catch (e) {
           if (e.statusCode == 404) {
             // Scan still queued locally: carry the URL with the batch.
-            final injected = await db.injectPodUrl(scanUuid, kind, url);
+            final injected =
+                await db.injectPodUrl(scanUuid, kind, url, owner: owner);
             if (injected) {
-              return PodAttachResult(storedOnServer: false, queuedOffline: false);
+              return PodAttachResult(
+                storedOnServer: false,
+                queuedOffline: false,
+              );
             }
           }
           rethrow;
         }
       } on ApiException catch (e) {
-        if (!e.isNetwork) rethrow;
-        _online = false;
-        notifyListeners();
+        if (!e.isTransient) rethrow;
+        if (e.isNetwork) {
+          _online = false;
+          notifyListeners();
+        }
       }
     }
 
@@ -222,6 +259,7 @@ class SyncEngine extends ChangeNotifier {
         localPath: path,
         createdAt: DateTime.now().toUtc().toIso8601String(),
       ),
+      owner: owner,
     );
     await refreshCounters();
     _scheduleRetry();
@@ -230,9 +268,18 @@ class SyncEngine extends ChangeNotifier {
 
   // ------------------------------------------------------------------- flush --
 
-  /// Drains the offline queue. Scans first (atomic batch), then PoD files.
+  /// Drains the offline queue. Scans first (batched), then PoD files.
+  ///
+  /// This is also the "probe": it is safe to call while [online] is false,
+  /// because a previous network failure must not freeze the queue forever.
   Future<void> flush({bool manual = false}) async {
-    if (_syncing || !_online) {
+    if (_syncing) {
+      if (manual) notifyListeners();
+      return;
+    }
+    final owner = _owner;
+    if (owner == null) {
+      await refreshCounters();
       if (manual) notifyListeners();
       return;
     }
@@ -241,97 +288,142 @@ class SyncEngine extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final pending = await db.pendingScans();
-      if (pending.isNotEmpty) {
-        final response = await api.postJson(
-          '/api/v1/mobile/deliveries/sync-batch',
-          {
-            'items': pending.map((s) => s.toScanItemJson()).toList(),
-            'batch_reference':
-                'flutter-${DateTime.now().millisecondsSinceEpoch}',
-          },
-        );
-        final results = response['results'];
-        if (results is List) {
-          for (final raw in results) {
-            if (raw is! Map<String, dynamic>) continue;
-            final scanUuid = raw['scan_uuid'] as String?;
-            if (scanUuid == null) continue;
-            final accepted =
-                raw['accepted'] == true || raw['duplicate'] == true;
-            if (accepted) {
-              await db.deleteScan(scanUuid);
-            } else {
-              final code = (raw['code'] as String?) ?? 'REJECTED';
-              final message =
-                  (raw['message'] as String?) ?? 'Rechazado por el servidor.';
-              await db.markScanFailed(scanUuid, '$code: $message');
-            }
-          }
-        }
-        lastSyncAt = DateTime.now();
-      }
-
-      // PoD artifacts for scans that are already on the server.
-      final pods = await db.podPendings();
-      for (final pod in pods) {
-        final id = pod.id;
-        if (id == null) continue;
-        final file = File(pod.localPath);
-        if (!await file.exists()) {
-          await db.deletePodPending(id);
-          continue;
-        }
-        try {
-          final bytes = await file.readAsBytes();
-          final upload = await api.uploadPod(
-            bytes: bytes,
-            kind: pod.kind,
-            filename: pod.kind == 'signature' ? 'signature.png' : 'evidence.jpg',
-          );
-          final url = upload['url'] as String?;
-          if (url == null || url.isEmpty) {
-            throw ApiException(
-              statusCode: 500,
-              code: 'UPLOAD_FAILED',
-              detail: 'El servidor no devolvió la URL de la evidencia.',
-            );
-          }
-          await api.postJson('/api/v1/mobile/deliveries/pod-attach', {
-            'scan_uuid': pod.scanUuid,
-            if (pod.kind == 'signature') 'pod_signature_url': url,
-            if (pod.kind == 'photo') 'pod_photo_url': url,
-          });
-          await db.deletePodPending(id);
-          try {
-            await file.delete();
-          } catch (_) {
-            // Non-fatal: stale file cleaned up on a later pass.
-          }
-        } on ApiException catch (e) {
-          if (e.statusCode == 404) {
-            // Orphan pod (scan never landed on the server).
-            await db.deletePodPending(id);
-            continue;
-          }
-          if (e.isNetwork) rethrow;
-          // License/other server error: stop draining, keep the file.
-          _recordServerError(e);
-          break;
-        }
-      }
+      final scansContacted = await _drainScanBatches(owner);
+      if (scansContacted) _online = true;
+      final podsContacted = await _drainPods(owner);
+      if (podsContacted) _online = true;
       lastSyncAt = DateTime.now();
       _cancelRetry();
     } on ApiException catch (e) {
       _recordServerError(e);
       if (e.isNetwork) {
         _online = false;
+      }
+      if (e.isTransient) {
         _scheduleRetry();
       }
     } finally {
       _syncing = false;
       await refreshCounters();
     }
+  }
+
+  Future<bool> _drainScanBatches(QueueOwner owner) async {
+    var contacted = false;
+    while (true) {
+      final pending = await db.pendingScans(
+        owner: owner,
+        limit: AppConfig.syncBatchSize,
+      );
+      if (pending.isEmpty) break;
+
+      final valid = <PendingScan>[];
+      for (final scan in pending) {
+        final error = scan.validationError;
+        if (error != null) {
+          // Keep the bad row for the driver to review/delete, but never let
+          // it poison the whole batch.
+          await db.markScanFailed(scan.scanUuid, error, owner: owner);
+        } else {
+          valid.add(scan);
+        }
+      }
+      if (valid.isEmpty) continue;
+
+      final response = await api.postJson(
+        '/api/v1/mobile/deliveries/sync-batch',
+        {
+          'items': valid.map((s) => s.toScanItemJson()).toList(),
+          'batch_reference':
+              'flutter-${DateTime.now().microsecondsSinceEpoch}',
+        },
+      );
+      contacted = true;
+
+      final results = response['results'];
+      if (results is! List) {
+        lastSyncError =
+            'El servidor devolvió una respuesta de sincronización incompleta.';
+        break;
+      }
+
+      final batchUuids = valid.map((s) => s.scanUuid).toSet();
+      var processed = 0;
+      for (final raw in results) {
+        if (raw is! Map<String, dynamic>) continue;
+        final scanUuid = raw['scan_uuid'] as String?;
+        if (scanUuid == null || !batchUuids.contains(scanUuid)) continue;
+        final accepted = raw['accepted'] == true || raw['duplicate'] == true;
+        if (accepted) {
+          await db.deleteScan(scanUuid, owner: owner);
+        } else {
+          final code = (raw['code'] as String?) ?? 'REJECTED';
+          final message =
+              (raw['message'] as String?) ?? 'Rechazado por el servidor.';
+          await db.markScanFailed(scanUuid, '$code: $message', owner: owner);
+        }
+        processed++;
+      }
+      if (processed == 0) {
+        lastSyncError = 'El servidor no confirmó ningún escaneo del lote.';
+        break;
+      }
+      lastSyncAt = DateTime.now();
+    }
+    return contacted;
+  }
+
+  Future<bool> _drainPods(QueueOwner owner) async {
+    var contacted = false;
+    final pods = await db.podPendings(owner: owner);
+    for (final pod in pods) {
+      final id = pod.id;
+      if (id == null) continue;
+      final file = File(pod.localPath);
+      if (!await file.exists()) {
+        await db.deletePodPending(id, owner: owner);
+        continue;
+      }
+      try {
+        final bytes = await file.readAsBytes();
+        final upload = await api.uploadPod(
+          bytes: bytes,
+          kind: pod.kind,
+          filename: pod.kind == 'signature' ? 'signature.png' : 'evidence.jpg',
+        );
+        contacted = true;
+        final url = upload['url'] as String?;
+        if (url == null || url.isEmpty) {
+          throw ApiException(
+            statusCode: 500,
+            code: 'UPLOAD_FAILED',
+            detail: 'El servidor no devolvió la URL de la evidencia.',
+          );
+        }
+        await api.postJson('/api/v1/mobile/deliveries/pod-attach', {
+          'scan_uuid': pod.scanUuid,
+          if (pod.kind == 'signature') 'pod_signature_url': url,
+          if (pod.kind == 'photo') 'pod_photo_url': url,
+        });
+        await db.deletePodPending(id, owner: owner);
+        try {
+          await file.delete();
+        } catch (_) {
+          // Non-fatal: stale file cleaned up on a later pass.
+        }
+      } on ApiException catch (e) {
+        if (e.statusCode == 404) {
+          // Orphan pod (scan never landed on the server).
+          await db.deletePodPending(id, owner: owner);
+          continue;
+        }
+        if (e.isTransient) rethrow;
+        // License/other server error: stop draining, keep the file.
+        _recordServerError(e);
+        break;
+      }
+    }
+    return contacted;
   }
 
   void _recordServerError(ApiException e) {
@@ -342,23 +434,61 @@ class SyncEngine extends ChangeNotifier {
     }
   }
 
+  ApiException _validationException(String error) {
+    final separator = error.indexOf(': ');
+    if (separator == -1) {
+      return ApiException(
+        statusCode: 422,
+        code: 'INVALID_SCAN',
+        detail: error,
+      );
+    }
+    return ApiException(
+      statusCode: 422,
+      code: error.substring(0, separator),
+      detail: error.substring(separator + 2),
+    );
+  }
+
   // ------------------------------------------------------------ queue helpers --
 
+  Future<List<PendingScan>> pendingScans({
+    bool includeFailed = false,
+  }) async {
+    final owner = _owner;
+    if (owner == null) return const [];
+    return db.pendingScans(
+      owner: owner,
+      includeFailed: includeFailed,
+    );
+  }
+
   Future<void> retryFailedScan(String scanUuid) async {
-    await db.clearScanFailure(scanUuid);
+    final owner = _owner;
+    if (owner == null) return;
+    await db.clearScanFailure(scanUuid, owner: owner);
     await refreshCounters();
     await flush(manual: true);
   }
 
   Future<void> deletePendingScan(String scanUuid) async {
-    await db.deleteScan(scanUuid);
+    final owner = _owner;
+    if (owner == null) return;
+    await db.deleteScan(scanUuid, owner: owner);
     await refreshCounters();
   }
 
   Future<void> refreshCounters() async {
-    pendingCount = await db.countPending();
-    failedCount = await db.countFailed();
-    podPendingCount = await db.countPodPending();
+    final owner = _owner;
+    if (owner == null) {
+      pendingCount = 0;
+      failedCount = 0;
+      podPendingCount = 0;
+    } else {
+      pendingCount = await db.countPending(owner);
+      failedCount = await db.countFailed(owner);
+      podPendingCount = await db.countPodPending(owner);
+    }
     notifyListeners();
   }
 
@@ -368,9 +498,13 @@ class SyncEngine extends ChangeNotifier {
     _retryTimer?.cancel();
     final seconds = AppConfig.retryBackoffSeconds[
         math.min(_retryIndex, AppConfig.retryBackoffSeconds.length - 1)];
-    _retryIndex = math.min(_retryIndex + 1, AppConfig.retryBackoffSeconds.length - 1);
+    _retryIndex =
+        math.min(_retryIndex + 1, AppConfig.retryBackoffSeconds.length - 1);
     _retryTimer = Timer(Duration(seconds: seconds), () {
-      if (_online && hasPending) flush();
+      // Deliberately ignores `_online`: the flag may be stale after a network
+      // failure, and this probe is what recovers the queue without waiting
+      // for a connectivity event.
+      if (hasPending && !_syncing) flush();
     });
   }
 
@@ -393,7 +527,10 @@ class SyncEngine extends ChangeNotifier {
       }
       final extension = kind == 'signature' ? 'png' : 'jpg';
       final file = File(
-        p.join(podDir.path, '${kind}_${scanUuid}_${DateTime.now().millisecondsSinceEpoch}.$extension'),
+        p.join(
+          podDir.path,
+          '${kind}_${scanUuid}_${DateTime.now().millisecondsSinceEpoch}.$extension',
+        ),
       );
       await file.writeAsBytes(bytes, flush: true);
       return file.path;

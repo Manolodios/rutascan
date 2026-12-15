@@ -40,7 +40,7 @@ class _QueueScreenState extends State<QueueScreen> {
   }
 
   Future<List<PendingScan>> _load() =>
-      widget.sync.db.pendingScans(includeFailed: true);
+      widget.sync.pendingScans(includeFailed: true);
 
   @override
   Widget build(BuildContext context) {

@@ -174,6 +174,7 @@ class _HomeTab extends StatefulWidget {
 
 class _HomeTabState extends State<_HomeTab> {
   Future<ManifestData?> _manifestFuture = Future.value(null);
+  ManifestData? _manifest;
 
   @override
   void initState() {
@@ -183,7 +184,10 @@ class _HomeTabState extends State<_HomeTab> {
 
   Future<ManifestData?> _loadManifest() =>
       widget.repository.fetchManifest().then<ManifestData?>(
-            (data) => data,
+            (data) {
+              _manifest = data;
+              return data;
+            },
             onError: (Object e) => null, // banner shows the error separately
           );
 
@@ -200,6 +204,7 @@ class _HomeTabState extends State<_HomeTab> {
           action: action,
           repository: widget.repository,
           sync: widget.sync,
+          routeId: _manifest?.routeId,
         ),
       ),
     );

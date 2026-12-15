@@ -20,6 +20,15 @@ class ApiException implements Exception {
 
   bool get isNetwork => statusCode == 0;
 
+  /// Worth retrying: lost connectivity, throttling or a temporary server
+  /// failure. Business rejections (4xx) are not transient.
+  bool get isTransient =>
+      isNetwork ||
+      statusCode == 408 ||
+      statusCode == 425 ||
+      statusCode == 429 ||
+      statusCode >= 500;
+
   bool get isAuth => statusCode == 401;
 
   bool get isLicense =>
@@ -245,6 +254,7 @@ class PendingScan {
     required this.longitude,
     required this.gpsAccuracy,
     required this.scanTimestampUtc,
+    this.routeId,
     this.rejectionReason,
     this.rejectionNotes,
     this.podSignatureUrl,
@@ -264,6 +274,7 @@ class PendingScan {
         longitude: ((row['longitude'] as num?) ?? 0).toDouble(),
         gpsAccuracy: (row['gps_accuracy'] as num?)?.toDouble(),
         scanTimestampUtc: (row['scan_timestamp_utc'] ?? '') as String,
+        routeId: row['route_id'] as String?,
         rejectionReason: row['rejection_reason'] as String?,
         rejectionNotes: row['rejection_notes'] as String?,
         podSignatureUrl: row['pod_signature_url'] as String?,
@@ -282,6 +293,7 @@ class PendingScan {
   final double longitude;
   final double? gpsAccuracy;
   final String scanTimestampUtc;
+  final String? routeId;
   final String? rejectionReason;
   final String? rejectionNotes;
   final String? podSignatureUrl;
@@ -299,6 +311,7 @@ class PendingScan {
         'longitude': longitude,
         'gps_accuracy': gpsAccuracy,
         'scan_timestamp_utc': scanTimestampUtc,
+        'route_id': routeId,
         'rejection_reason': rejectionReason,
         'rejection_notes': rejectionNotes,
         'pod_signature_url': podSignatureUrl,
@@ -308,6 +321,46 @@ class PendingScan {
         'attempt_count': attemptCount,
         'created_at': createdAt,
       };
+
+  /// Mirrors the server-side constraints (`backend/app/schemas/mobile.py`) so
+  /// one malformed scan cannot poison an entire `sync-batch`.
+  String? get validationError {
+    if (scanUuid.length < 8 || scanUuid.length > 64) {
+      return 'INVALID_SCAN_UUID: El identificador del escaneo no es válido.';
+    }
+    if (qrCode.trim().isEmpty || qrCode.length > 255) {
+      return 'QR_INVALID: El código debe tener entre 1 y 255 caracteres.';
+    }
+    if (!_validScanActions.contains(action)) {
+      return 'INVALID_ACTION: Acción de escaneo no válida.';
+    }
+    if (latitude < -90 ||
+        latitude > 90 ||
+        longitude < -180 ||
+        longitude > 180) {
+      return 'GPS_COORDINATES_INVALID: Las coordenadas GPS no son válidas.';
+    }
+    if (gpsAccuracy != null &&
+        (gpsAccuracy! < 0 || gpsAccuracy! > 10000)) {
+      return 'GPS_ACCURACY_INVALID: La precisión GPS no es válida.';
+    }
+    if (DateTime.tryParse(scanTimestampUtc) == null) {
+      return 'INVALID_TIMESTAMP: La hora del escaneo no es válida.';
+    }
+    if (rejectionNotes != null && rejectionNotes!.length > 500) {
+      return 'REJECTION_NOTES_TOO_LONG: Las notas superan los 500 caracteres.';
+    }
+    if (rejectionReason != null &&
+        !_validRejectionReasons.contains(rejectionReason)) {
+      return 'INVALID_REJECTION_REASON: El motivo del rechazo no es válido.';
+    }
+    for (final url in [podSignatureUrl, podPhotoUrl]) {
+      if (url != null && url.length > 500) {
+        return 'POD_URL_TOO_LONG: La URL de evidencia es demasiado larga.';
+      }
+    }
+    return null;
+  }
 
   /// Payload for POST /api/v1/mobile/deliveries/sync-batch.
   Map<String, dynamic> toScanItemJson() => {
@@ -319,6 +372,7 @@ class PendingScan {
         if (gpsAccuracy != null) 'gps_accuracy_m': gpsAccuracy,
         'is_mocked_location': false,
         'scan_timestamp_utc': scanTimestampUtc,
+        if (routeId != null) 'route_id': routeId,
         if (rejectionReason != null) 'rejection_reason': rejectionReason,
         if (rejectionNotes != null && rejectionNotes!.isNotEmpty)
           'rejection_notes': rejectionNotes,
@@ -326,6 +380,17 @@ class PendingScan {
         if (podPhotoUrl != null) 'pod_photo_url': podPhotoUrl,
       };
 }
+
+const _validScanActions = {'LOAD', 'DELIVER', 'REJECT'};
+
+const _validRejectionReasons = {
+  'DAMAGED',
+  'WRONG_ITEM',
+  'CLIENT_REJECTED',
+  'NO_ONE_HOME',
+  'ADDRESS_NOT_FOUND',
+  'OTHER',
+};
 
 /// One proof-of-delivery artifact waiting to be uploaded (`pod_pending`).
 class PodPending {

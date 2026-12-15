@@ -27,6 +27,9 @@ class AppConfig {
   /// Automatic queue flush cadence while online.
   static const Duration autoFlushInterval = Duration(seconds: 25);
 
+  /// Offline scans sent per `sync-batch` request (server accepts up to 500).
+  static const int syncBatchSize = 100;
+
   /// Show a "signature" prompt after each successful delivery.
   static const bool promptSignatureAfterDelivery = false;
 }

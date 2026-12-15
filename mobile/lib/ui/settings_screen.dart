@@ -74,7 +74,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: const Text('Cerrar sesión'),
         content: const Text(
           '¿Cerrar sesión en este dispositivo? Los escaneos sin sincronizar '
-          'permanecen en la cola local.',
+          'quedan guardados y se sincronizarán cuando este mismo usuario '
+          'vuelva a iniciar sesión.',
         ),
         actions: [
           TextButton(
@@ -92,6 +93,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // Revoca la sesión en el servidor (best-effort) y limpia la copia local.
     await widget.api.logout();
     await widget.session.logout();
+    await widget.sync.onSessionChanged();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
