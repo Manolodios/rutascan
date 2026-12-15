@@ -32,10 +32,27 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-enum _BlockReason { none, offlineNoPermit, license, sessionExpired }
+enum SplashBlockReason {
+  none,
+  offlineNoPermit,
+  license,
+  sessionExpired,
+  serverUnavailable,
+}
+
+/// Maps a heartbeat failure to the blocking explanation shown to the driver.
+/// A struggling server (408/429/5xx) must never be reported as a license
+/// problem, and only real license errors keep the server detail.
+SplashBlockReason splashBlockReasonFor(ApiException e) {
+  if (e.isAuth) return SplashBlockReason.sessionExpired;
+  if (e.isNetwork) return SplashBlockReason.offlineNoPermit;
+  if (e.isTransient) return SplashBlockReason.serverUnavailable;
+  if (e.isLicense) return SplashBlockReason.license;
+  return SplashBlockReason.serverUnavailable;
+}
 
 class _SplashScreenState extends State<SplashScreen> {
-  _BlockReason _blocked = _BlockReason.none;
+  SplashBlockReason _blocked = SplashBlockReason.none;
   String _blockedMessage = '';
   bool _checking = true;
 
@@ -49,7 +66,7 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!initial) {
       setState(() {
         _checking = true;
-        _blocked = _BlockReason.none;
+        _blocked = SplashBlockReason.none;
       });
     }
 
@@ -79,24 +96,25 @@ class _SplashScreenState extends State<SplashScreen> {
       if (!mounted) return;
       setState(() {
         _checking = false;
-        if (e.isAuth) {
-          _blocked = _BlockReason.sessionExpired;
-          _blockedMessage = 'La sesión venció. Inicie sesión nuevamente.';
-        } else if (e.isNetwork) {
-          _blocked = _BlockReason.offlineNoPermit;
-          _blockedMessage =
-              'Sin conexión y sin permiso offline vigente. Conéctese a internet para validar la licencia.';
-        } else {
-          _blocked = _BlockReason.license;
-          _blockedMessage = e.detail;
-        }
+        _blocked = splashBlockReasonFor(e);
+        _blockedMessage = switch (_blocked) {
+          SplashBlockReason.sessionExpired =>
+            'La sesión venció. Inicie sesión nuevamente.',
+          SplashBlockReason.offlineNoPermit =>
+            'Sin conexión y sin permiso offline vigente. Conéctese a internet para validar la licencia.',
+          SplashBlockReason.license => e.detail,
+          SplashBlockReason.serverUnavailable =>
+            'El servidor no responde en este momento. Intente de nuevo en unos minutos.',
+          SplashBlockReason.none => 'No se pudo validar la sesión.',
+        };
       });
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() {
         _checking = false;
-        _blocked = _BlockReason.sessionExpired;
-        _blockedMessage = 'Error inesperado al validar la sesión: $e';
+        _blocked = SplashBlockReason.sessionExpired;
+        _blockedMessage =
+            'No se pudo validar la sesión. Cierre sesión e inicie nuevamente.';
       });
     }
   }
@@ -140,7 +158,7 @@ class _SplashScreenState extends State<SplashScreen> {
     return Scaffold(
       backgroundColor: AppColors.navy,
       body: Center(
-        child: _blocked == _BlockReason.none
+        child: _blocked == SplashBlockReason.none
             ? Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -187,23 +205,27 @@ class _SplashScreenState extends State<SplashScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        _blocked == _BlockReason.license
-                            ? Icons.verified_user
-                            : _blocked == _BlockReason.sessionExpired
-                                ? Icons.lock_clock
-                                : Icons.wifi_off,
+                        switch (_blocked) {
+                          SplashBlockReason.license => Icons.verified_user,
+                          SplashBlockReason.sessionExpired => Icons.lock_clock,
+                          SplashBlockReason.serverUnavailable =>
+                            Icons.cloud_off_rounded,
+                          _ => Icons.wifi_off,
+                        },
                         size: 56,
-                        color: _blocked == _BlockReason.license
+                        color: _blocked == SplashBlockReason.license
                             ? AppColors.danger
                             : AppColors.warning,
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        _blocked == _BlockReason.license
-                            ? 'Licencia no disponible'
-                            : _blocked == _BlockReason.sessionExpired
-                                ? 'Sesión vencida'
-                                : 'Sin conexión',
+                        switch (_blocked) {
+                          SplashBlockReason.license => 'Licencia no disponible',
+                          SplashBlockReason.sessionExpired => 'Sesión vencida',
+                          SplashBlockReason.serverUnavailable =>
+                            'Servidor no disponible',
+                          _ => 'Sin conexión',
+                        },
                         style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,

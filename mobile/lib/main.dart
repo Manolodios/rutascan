@@ -37,8 +37,12 @@ Future<void> main() async {
         sync: sync,
       ),
     );
-  } catch (error) {
-    runApp(_BootErrorApp(message: '$error'));
+  } catch (_) {
+    runApp(
+      const _BootErrorApp(
+        message: 'No se pudo preparar el almacenamiento local de forma segura.',
+      ),
+    );
   }
 }
 
@@ -68,7 +72,8 @@ class _BootErrorApp extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(message, textAlign: TextAlign.center),
                 const SizedBox(height: 16),
-                const Text('Reinicie la aplicación. Si persiste, contacte a soporte.'),
+                const Text(
+                    'Reinicie la aplicación. Si persiste, contacte a soporte.'),
               ],
             ),
           ),

@@ -58,7 +58,8 @@ class _SignatureScreenState extends State<SignatureScreen> {
       });
       return;
     }
-    await _attach(kind: 'signature', bytes: bytes, successMessage: 'Firma guardada.');
+    await _attach(
+        kind: 'signature', bytes: bytes, successMessage: 'Firma guardada.');
   }
 
   Future<void> _takePhoto() async {
@@ -77,10 +78,12 @@ class _SignatureScreenState extends State<SignatureScreen> {
         });
         return;
       }
-      await _attach(kind: 'photo', bytes: bytes, successMessage: 'Foto guardada.');
+      await _attach(
+          kind: 'photo', bytes: bytes, successMessage: 'Foto guardada.');
     } catch (e) {
       setState(() {
-        _banner = 'No se pudo abrir la cámara: $e';
+        _banner =
+            'No se pudo abrir la cámara. Verifique los permisos de la aplicación.';
         _bannerOk = false;
       });
     }
@@ -198,8 +201,7 @@ class _SignatureScreenState extends State<SignatureScreen> {
                   label: const Text('GUARDAR FIRMA'),
                 ),
                 TextButton(
-                  onPressed:
-                      _busy ? null : () => Navigator.of(context).pop(),
+                  onPressed: _busy ? null : () => Navigator.of(context).pop(),
                   child: const Text('Omitir'),
                 ),
               ],

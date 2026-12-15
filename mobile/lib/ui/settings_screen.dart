@@ -64,7 +64,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _editServer() async {
     final changed = await showServerUrlDialog(context, widget.session);
-    if (changed && mounted) setState(() {});
+    if (!changed || !mounted) return;
+    // A different backend closes the local session (see
+    // SessionStore.setServerUrl): refresh the queue owner/counters and go
+    // back to login instead of showing a session that no longer exists.
+    await widget.sync.onSessionChanged();
+    if (!mounted) return;
+    if (widget.session.isLoggedIn) {
+      setState(() {});
+    } else {
+      _goToLogin();
+    }
+  }
+
+  void _goToLogin() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(
+        builder: (_) => LoginScreen(
+          session: widget.session,
+          api: widget.api,
+          repository: widget.repository,
+          sync: widget.sync,
+        ),
+      ),
+      (route) => false,
+    );
   }
 
   Future<void> _logout() async {
@@ -95,17 +119,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await widget.session.logout();
     await widget.sync.onSessionChanged();
     if (!mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(
-        builder: (_) => LoginScreen(
-          session: widget.session,
-          api: widget.api,
-          repository: widget.repository,
-          sync: widget.sync,
-        ),
-      ),
-      (route) => false,
-    );
+    _goToLogin();
   }
 
   @override

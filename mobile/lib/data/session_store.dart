@@ -103,9 +103,19 @@ class SessionStore {
   }
 
   /// Overrides the backend address. Empty/null restores the compiled default.
+  ///
+  /// Changing to a different backend closes the local session: the tokens,
+  /// user and cached license belong to the previous server and must never be
+  /// sent to (or trusted from) the new one. License key and device UUID are
+  /// kept so the next login is one PIN away.
   Future<void> setServerUrl(String? value) async {
-    serverUrl = normalizeServerUrl(value);
+    final next = normalizeServerUrl(value);
+    final addressChanged = (next ?? AppConfig.apiBaseUrl) != effectiveServerUrl;
+    serverUrl = next;
     await _write(_kServerUrl, serverUrl);
+    if (addressChanged && (accessToken != null || user != null)) {
+      await logout();
+    }
   }
 
   /// Persists the appearance preference (`system`, `light` or `dark`).

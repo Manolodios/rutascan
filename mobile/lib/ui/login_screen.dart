@@ -40,8 +40,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    _licenseCtrl =
-        TextEditingController(text: widget.session.licenseKey ?? '');
+    _licenseCtrl = TextEditingController(text: widget.session.licenseKey ?? '');
   }
 
   @override
@@ -108,7 +107,7 @@ class _LoginScreenState extends State<LoginScreen> {
       }
       setState(() => _error = message);
     } catch (e) {
-      setState(() => _error = 'Error inesperado: $e');
+      setState(() => _error = 'Error inesperado. Intente de nuevo.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -116,7 +115,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _editServer() async {
     final changed = await showServerUrlDialog(context, widget.session);
-    if (changed && mounted) setState(() {});
+    if (!changed || !mounted) return;
+    await widget.sync.onSessionChanged();
+    if (mounted) setState(() {});
   }
 
   @override
@@ -246,8 +247,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   counterText: '',
                                   prefixIcon: Icon(Icons.password_rounded),
                                 ),
-                                onSubmitted: (_) =>
-                                    _loading ? null : _submit(),
+                                onSubmitted: (_) => _loading ? null : _submit(),
                               ),
                               if (_error != null) ...[
                                 const SizedBox(height: 12),

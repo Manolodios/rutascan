@@ -112,7 +112,8 @@ class _ScanScreenState extends State<ScanScreen> {
     if (qr == null) return;
 
     final now = DateTime.now();
-    if (qr == _lastQr && now.difference(_lastQrAt) < const Duration(seconds: 4)) {
+    if (qr == _lastQr &&
+        now.difference(_lastQrAt) < const Duration(seconds: 4)) {
       return; // debounce repeated frames of the same code
     }
     _lastQr = qr;
@@ -131,7 +132,8 @@ class _ScanScreenState extends State<ScanScreen> {
       final location = await LocationService.capture();
 
       if (location.isMocked) {
-        await _fail('GPS FALSO DETECTADO. El escaneo fue bloqueado y reportado.');
+        await _fail(
+            'GPS FALSO DETECTADO. El escaneo fue bloqueado y reportado.');
         return;
       }
 
@@ -141,14 +143,17 @@ class _ScanScreenState extends State<ScanScreen> {
           _lastQr = null; // allow immediate rescan when cancelled
           return;
         }
-        await _submit(qr, location, reasonCode: choice.code, notes: choice.notes);
+        await _submit(qr, location,
+            reasonCode: choice.code, notes: choice.notes);
       } else {
         await _submit(qr, location);
       }
     } on LocationException catch (e) {
       await _fail(e.message);
     } catch (e) {
-      await _fail('Error inesperado: $e');
+      await _fail(
+        'Error inesperado al procesar el escaneo. Intente de nuevo.',
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -187,8 +192,7 @@ class _ScanScreenState extends State<ScanScreen> {
         _flash = AppColors.success;
         _bannerOk = true;
         _banner = '$label$product$duplicate$queued';
-        _deliveryOutcome =
-            widget.action == 'DELIVER' ? outcome : null;
+        _deliveryOutcome = widget.action == 'DELIVER' ? outcome : null;
       });
       _scheduleClear();
       _refreshManifestSilently();
@@ -247,9 +251,9 @@ class _ScanScreenState extends State<ScanScreen> {
     // Keep the cached manifest fresh after every accepted scan.
     unawaited(
       widget.repository.fetchManifest().then<void>(
-        (_) {},
-        onError: (Object _) {},
-      ),
+            (_) {},
+            onError: (Object _) {},
+          ),
     );
   }
 
@@ -289,8 +293,7 @@ class _ScanScreenState extends State<ScanScreen> {
                       leading: const Icon(Icons.cancel_outlined,
                           color: AppColors.rejectOrange),
                       title: Text(reason[1]),
-                      onTap: () =>
-                          Navigator.of(sheetContext).pop(reason[0]),
+                      onTap: () => Navigator.of(sheetContext).pop(reason[0]),
                     ),
                 ],
               ),
@@ -327,8 +330,7 @@ class _ScanScreenState extends State<ScanScreen> {
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text),
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
             child: const Text('Aceptar'),
           ),
         ],
@@ -386,7 +388,8 @@ class _ScanScreenState extends State<ScanScreen> {
               fit: BoxFit.cover,
               onDetect: _onDetect,
               errorBuilder: (context, error, child) => _CameraError(
-                message: 'No se pudo abrir la cámara (${error.errorCode.name}). '
+                message:
+                    'No se pudo abrir la cámara (${error.errorCode.name}). '
                     'Verifique los permisos de la aplicación.',
               ),
             ),
