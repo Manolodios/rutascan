@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - name: Tocar /health y la portada
+      - name: Despertar y comprobar /health y la portada
         shell: bash
         run: |
           set -uo pipefail
@@ -56,5 +56,13 @@ jobs:
               echo "::error::No se pudo despertar $url (HTTP $code)"
               exit 1
             fi
+            # /health responde 200 incluso en modo degradado; si la base está
+            # caída hay que fallar para que GitHub avise por correo.
+            if [ "$url" = "https://rutascan.onrender.com/health" ]; then
+              if ! grep -q '"database":"up"' /tmp/body.txt; then
+                echo "::error::La API responde pero la base de datos está caída: $(cat /tmp/body.txt)"
+                exit 1
+              fi
+            fi
           done
-          echo "Servicio despierto."
+          echo "Servicio despierto y base de datos arriba."
