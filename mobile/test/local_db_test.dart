@@ -137,6 +137,56 @@ void main() {
     );
   });
 
+  test('la caché del manifiesto solo se ve para su dueño', () async {
+    final db = LocalDb.forTesting(databaseFactoryFfi);
+    addTearDown(db.close);
+    final a = _owner('a');
+    final b = _owner('b');
+
+    await db.cacheManifest('payload-a', owner: a);
+    await db.cacheManifest('payload-b', owner: b);
+
+    expect(await db.cachedManifest(owner: a), 'payload-a');
+    expect(await db.cachedManifest(owner: b), 'payload-b');
+
+    await db.cacheManifest('payload-a2', owner: a);
+    expect(await db.cachedManifest(owner: a), 'payload-a2');
+    expect(await db.cachedManifest(owner: b), 'payload-b');
+  });
+
+  test('la caché heredada sin dueño no se adopta al migrar', () async {
+    final dir = await Directory.systemTemp.createTemp('rutiva_db_');
+    addTearDown(() => dir.delete(recursive: true));
+    final path = p.join(dir.path, 'rutascan_local.db');
+
+    final legacy = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 2,
+        onCreate: (db, version) async {
+          await db.execute('''
+            CREATE TABLE manifest_cache (
+              id INTEGER PRIMARY KEY,
+              payload TEXT NOT NULL,
+              cached_at TEXT NOT NULL
+            )
+          ''');
+        },
+      ),
+    );
+    await legacy.insert('manifest_cache', {
+      'id': 1,
+      'payload': '{"route":{"id":"route-legacy"}}',
+      'cached_at': DateTime.utc(2026, 12, 14, 9).toIso8601String(),
+    });
+    await legacy.close();
+
+    final db = LocalDb.forTesting(databaseFactoryFfi, path: path);
+    addTearDown(db.close);
+
+    expect(await db.cachedManifest(owner: _owner('a')), isNull);
+  });
+
   test('migra una base v1 y adopta la cola heredada', () async {
     final dir = await Directory.systemTemp.createTemp('rutiva_db_');
     addTearDown(() => dir.delete(recursive: true));

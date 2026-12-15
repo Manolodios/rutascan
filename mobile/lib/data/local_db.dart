@@ -23,7 +23,7 @@ class LocalDb {
 
   static final LocalDb instance = LocalDb._();
 
-  static const _schemaVersion = 2;
+  static const _schemaVersion = 3;
 
   final DatabaseFactory? _factory;
   final String? _path;
@@ -32,8 +32,7 @@ class LocalDb {
   Future<Database> get _database async => _db ??= await _open();
 
   Future<Database> _open() async {
-    final path =
-        _path ?? join(await getDatabasesPath(), 'rutascan_local.db');
+    final path = _path ?? join(await getDatabasesPath(), 'rutascan_local.db');
     final options = OpenDatabaseOptions(
       version: _schemaVersion,
       onCreate: _onCreate,
@@ -85,13 +84,7 @@ class LocalDb {
         owner_server_url TEXT NOT NULL DEFAULT ''
       )
     ''');
-    await db.execute('''
-      CREATE TABLE manifest_cache (
-        id INTEGER PRIMARY KEY,
-        payload TEXT NOT NULL,
-        cached_at TEXT NOT NULL
-      )
-    ''');
+    await db.execute(_manifestCacheDdl('manifest_cache'));
     await _createOwnerIndexes(db);
   }
 
@@ -111,7 +104,28 @@ class LocalDb {
       await db.execute('ALTER TABLE pending_scans ADD COLUMN route_id TEXT');
       await _createOwnerIndexes(db);
     }
+    if (oldVersion < 3) {
+      // The cached manifest had no owner: its driver is unknown, so it is
+      // discarded instead of being adopted by whoever logs in next.
+      await db.execute('DROP TABLE IF EXISTS manifest_cache_new');
+      await db.execute(_manifestCacheDdl('manifest_cache_new'));
+      await db.execute('DROP TABLE manifest_cache');
+      await db.execute(
+        'ALTER TABLE manifest_cache_new RENAME TO manifest_cache',
+      );
+    }
   }
+
+  static String _manifestCacheDdl(String table) => '''
+      CREATE TABLE $table (
+        owner_user_id TEXT NOT NULL,
+        owner_license_key TEXT NOT NULL,
+        owner_server_url TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        cached_at TEXT NOT NULL,
+        PRIMARY KEY (owner_user_id, owner_license_key, owner_server_url)
+      )
+    ''';
 
   Future<void> _createOwnerIndexes(Database db) async {
     await db.execute('''
@@ -291,12 +305,15 @@ class LocalDb {
   }
 
   // -------------------------------------------------------- manifest cache --
-  Future<void> cacheManifest(String payload) async {
+  Future<void> cacheManifest(
+    String payload, {
+    required QueueOwner owner,
+  }) async {
     final db = await _database;
     await db.insert(
       'manifest_cache',
       {
-        'id': 1,
+        ...owner.toColumns(),
         'payload': payload,
         'cached_at': DateTime.now().toUtc().toIso8601String(),
       },
@@ -304,9 +321,14 @@ class LocalDb {
     );
   }
 
-  Future<String?> cachedManifest() async {
+  Future<String?> cachedManifest({required QueueOwner owner}) async {
     final db = await _database;
-    final rows = await db.query('manifest_cache', where: 'id = 1', limit: 1);
+    final rows = await db.query(
+      'manifest_cache',
+      where: owner.whereClause,
+      whereArgs: owner.whereArgs,
+      limit: 1,
+    );
     if (rows.isEmpty) return null;
     return rows.first['payload'] as String?;
   }

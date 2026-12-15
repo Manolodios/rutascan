@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'api_client.dart';
 import 'local_db.dart';
 import 'models.dart';
+import 'queue_owner.dart';
 import 'session_store.dart';
 
 /// High-level operations used by the UI: login, manifest and heartbeat.
@@ -28,14 +29,19 @@ class Repository {
   }
 
   /// Today's manifest. Falls back to the last cached copy when offline.
+  /// The cache is scoped to the current queue owner, so a profile switch can
+  /// never surface the previous driver's manifest (or its route id).
   Future<ManifestData> fetchManifest() async {
+    final owner = QueueOwner.fromSession(session);
     try {
       final response = await api.getJson('/api/v1/mobile/routes/today');
-      await db.cacheManifest(jsonEncode(response));
+      if (owner != null) {
+        await db.cacheManifest(jsonEncode(response), owner: owner);
+      }
       return ManifestData.fromJson(response);
     } on ApiException catch (e) {
-      if (e.isNetwork) {
-        final cached = await db.cachedManifest();
+      if (e.isNetwork && owner != null) {
+        final cached = await db.cachedManifest(owner: owner);
         final data = ManifestData.tryParse(cached);
         if (data != null) return data;
       }
