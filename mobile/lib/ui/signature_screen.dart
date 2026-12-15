@@ -111,12 +111,14 @@ class _SignatureScreenState extends State<SignatureScreen> {
             ? 'Guardado sin conexión. Se subirá automáticamente.'
             : successMessage;
       });
-      if (result.storedOnServer) {
-        await Future<void>.delayed(const Duration(milliseconds: 700));
-        if (!mounted) return;
-        Navigator.of(context).pop();
-        return;
-      }
+      // Any successful attach completes the proof capture: stored on the
+      // server, injected into a still-queued scan, or queued offline to be
+      // uploaded by the sync engine.
+      await Future<void>.delayed(
+        Duration(milliseconds: result.queuedOffline ? 1200 : 700),
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {

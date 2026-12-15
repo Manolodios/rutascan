@@ -32,6 +32,19 @@ class LocationException implements Exception {
 class LocationService {
   LocationService._();
 
+  /// Keeps only a usable accuracy radius. Unknown (`-1`, NaN, infinite) or
+  /// out-of-contract values become `null` (omitted from the payload) instead
+  /// of blocking an otherwise valid scan.
+  static double? normalizeAccuracy(double? accuracy) {
+    if (accuracy == null ||
+        !accuracy.isFinite ||
+        accuracy < 0 ||
+        accuracy > 10000) {
+      return null;
+    }
+    return accuracy;
+  }
+
   /// High-accuracy fix; falls back to the last known position on timeout.
   static Future<ScanLocation> capture() async {
     final serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -72,7 +85,7 @@ class LocationService {
     return ScanLocation(
       latitude: position.latitude,
       longitude: position.longitude,
-      accuracy: position.accuracy,
+      accuracy: normalizeAccuracy(position.accuracy),
       isMocked: position.isMocked,
       capturedAtUtc: DateTime.now().toUtc(),
     );

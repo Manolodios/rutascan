@@ -278,6 +278,7 @@ class _ScanScreenState extends State<ScanScreen> {
             ),
             TextField(
               controller: notesCtrl,
+              maxLength: 500,
               decoration: const InputDecoration(
                 labelText: 'Notas (opcional)',
                 border: OutlineInputBorder(),

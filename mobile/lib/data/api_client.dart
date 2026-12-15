@@ -133,7 +133,8 @@ class ApiClient {
         http.MultipartFile.fromBytes('file', bytes,
             filename: name, contentType: mediaType),
       );
-      final streamed = await request.send().timeout(AppConfig.uploadTimeout);
+      final streamed =
+          await _client.send(request).timeout(AppConfig.uploadTimeout);
       return http.Response.fromStream(streamed);
     }
 

@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -90,7 +93,22 @@ MockClient _acceptingClient(List<http.Request> requests) =>
     });
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   sqfliteFfiInit();
+
+  final supportDir =
+      Directory('${Directory.systemTemp.path}\\rutiva_attach_test');
+  supportDir.createSync(recursive: true);
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(
+    const MethodChannel('plugins.flutter.io/path_provider'),
+    (call) async => supportDir.path,
+  );
+  tearDownAll(() {
+    if (supportDir.existsSync()) {
+      supportDir.deleteSync(recursive: true);
+    }
+  });
 
   const owner = QueueOwner(
     userId: 'user-a',
@@ -356,8 +374,8 @@ void main() {
             );
           }
           liveBodies.add(jsonDecode(request.body) as Map<String, dynamic>);
-          final items = (liveBodies.last['items'] as List)
-              .cast<Map<String, dynamic>>();
+          final items =
+              (liveBodies.last['items'] as List).cast<Map<String, dynamic>>();
           return http.Response(
             jsonEncode({
               'results': [
@@ -427,7 +445,8 @@ void main() {
     );
   });
 
-  test('si el refresh falla por red, el escaneo se encola en vez de perderse', () async {
+  test('si el refresh falla por red, el escaneo se encola en vez de perderse',
+      () async {
     final sync = SyncEngine(
       api: ApiClient(
         session,
@@ -455,6 +474,96 @@ void main() {
 
     expect(outcome.queued, isTrue);
     expect(await db.countPending(owner), 1);
+  });
+
+  final podBytes = Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]);
+
+  test('attachPod sin red guarda la evidencia en la cola local', () async {
+    final sync = SyncEngine(
+      api: ApiClient(
+        session,
+        MockClient((request) async {
+          throw http.ClientException('sin red');
+        }),
+      ),
+      db: db,
+    );
+
+    final result = await sync.attachPod(
+      scanUuid: 'pod-offline-scan',
+      kind: 'signature',
+      bytes: podBytes,
+    );
+
+    expect(result.queuedOffline, isTrue);
+    expect(result.storedOnServer, isFalse);
+    expect(await db.countPodPending(owner), 1);
+  });
+
+  test('attachPod inyecta la URL en el escaneo aún en cola', () async {
+    await db.enqueuePendingScan(_scan('pod-inject-scan'), owner: owner);
+    final sync = SyncEngine(
+      api: ApiClient(
+        session,
+        MockClient((request) async {
+          if (request.url.path.endsWith('/pod')) {
+            return http.Response(
+              jsonEncode({'url': '/api/v1/pod/abc.png', 'kind': 'signature'}),
+              200,
+            );
+          }
+          if (request.url.path.endsWith('/pod-attach')) {
+            return http.Response(
+              jsonEncode(
+                  {'detail': 'Escaneo no encontrado', 'code': 'NOT_FOUND'}),
+              404,
+            );
+          }
+          return http.Response('{}', 200);
+        }),
+      ),
+      db: db,
+    );
+
+    final result = await sync.attachPod(
+      scanUuid: 'pod-inject-scan',
+      kind: 'signature',
+      bytes: podBytes,
+    );
+
+    expect(result.storedOnServer, isFalse);
+    expect(result.queuedOffline, isFalse);
+    final stored = (await db.pendingScans(owner: owner)).single;
+    expect(stored.podSignatureUrl, '/api/v1/pod/abc.png');
+    expect(await db.countPodPending(owner), 0);
+  });
+
+  test('attachPod confirmado por el servidor no deja cola local', () async {
+    final sync = SyncEngine(
+      api: ApiClient(
+        session,
+        MockClient((request) async {
+          if (request.url.path.endsWith('/pod')) {
+            return http.Response(
+              jsonEncode({'url': '/api/v1/pod/abc.png', 'kind': 'signature'}),
+              200,
+            );
+          }
+          return http.Response('{}', 200);
+        }),
+      ),
+      db: db,
+    );
+
+    final result = await sync.attachPod(
+      scanUuid: 'pod-live-scan',
+      kind: 'photo',
+      bytes: podBytes,
+    );
+
+    expect(result.storedOnServer, isTrue);
+    expect(result.queuedOffline, isFalse);
+    expect(await db.countPodPending(owner), 0);
   });
 
   test('isTransient clasifica red, throttling y errores 5xx', () {
