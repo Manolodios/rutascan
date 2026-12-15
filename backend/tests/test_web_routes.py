@@ -54,6 +54,19 @@ def test_csp_allows_openstreetmap_embed_iframe():
     assert "https://www.openstreetmap.org" in frame_src
 
 
+def test_csp_has_no_unused_unpkg_or_eval():
+    """La CSP no debe confiar en unpkg (no se usa) ni permitir eval.
+
+    Leaflet viaja dentro del bundle del panel; el mapa solo necesita las
+    teselas de OpenStreetMap. ``'unsafe-eval'`` no hace falta para el build de
+    produccion y amplia la superficie de un XSS.
+    """
+    client = TestClient(create_app())
+    csp = client.get("/").headers["content-security-policy"]
+    assert "unpkg.com" not in csp
+    assert "'unsafe-eval'" not in csp
+
+
 def test_health_answers_head():
     """Los monitores de disponibilidad usan HEAD; un 404 se lee como caída."""
     client = TestClient(create_app())

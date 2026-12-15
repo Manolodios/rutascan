@@ -119,6 +119,7 @@ function PlatformGate({ onUnlock }: { onUnlock: (key: string) => void }) {
 							Clave de plataforma
 						</label>
 						<Input
+							autoComplete="off"
 							autoFocus
 							id="platform-key"
 							onChange={(event) => setValue(event.target.value)}
@@ -128,7 +129,8 @@ function PlatformGate({ onUnlock }: { onUnlock: (key: string) => void }) {
 						/>
 						<p className="text-muted-foreground text-xs">
 							La clave vive en la configuración del servidor
-							(<code className="font-mono">PLATFORM_API_KEY</code>).
+							(<code className="font-mono">PLATFORM_API_KEY</code>). No se guarda en
+							el navegador: se pide de nuevo al recargar.
 						</p>
 					</div>
 

@@ -2,9 +2,27 @@
  * Platform (SaaS operator) API client.
  * Talks to /api/v1/platform/* using the X-Platform-Key header, which is
  * separate from the company JWT session used by the rest of the panel.
+ *
+ * The platform key stays in JS memory only (never localStorage or
+ * sessionStorage) so closing or reloading clears it and Web Storage
+ * never retains the master operator credential.
  */
 
-const STORAGE_KEY = "rutascan.platform.v1";
+const LEGACY_STORAGE_KEY = "rutascan.platform.v1";
+
+let platformKeyMemory: string | null = null;
+
+function purgeLegacyStoredKey(): void {
+	try {
+		if (typeof localStorage !== "undefined") {
+			localStorage.removeItem(LEGACY_STORAGE_KEY);
+		}
+	} catch {
+		/* storage unavailable */
+	}
+}
+
+purgeLegacyStoredKey();
 
 export type CompanyOut = {
 	id: string;
@@ -62,22 +80,19 @@ export class PlatformError extends Error {
 /* --------------------------------- key ---------------------------------- */
 
 export function getPlatformKey(): string | null {
-	try {
-		const raw = localStorage.getItem(STORAGE_KEY);
-		if (!raw) return null;
-		const parsed = JSON.parse(raw) as { platform_key?: string };
-		return parsed.platform_key?.trim() || null;
-	} catch {
-		return null;
-	}
+	purgeLegacyStoredKey();
+	return platformKeyMemory;
 }
 
 export function setPlatformKey(key: string): void {
-	localStorage.setItem(STORAGE_KEY, JSON.stringify({ platform_key: key.trim() }));
+	purgeLegacyStoredKey();
+	const cleaned = key.trim();
+	platformKeyMemory = cleaned || null;
 }
 
 export function clearPlatformKey(): void {
-	localStorage.removeItem(STORAGE_KEY);
+	platformKeyMemory = null;
+	purgeLegacyStoredKey();
 }
 
 /* --------------------------------- api ---------------------------------- */

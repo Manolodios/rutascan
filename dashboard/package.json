@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build",
     "build:web": "tsc -b && vite build && node scripts/copy-to-web.mjs",
     "lint": "oxlint",
+    "test": "node --test tests/platform.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {
