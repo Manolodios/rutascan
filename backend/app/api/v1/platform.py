@@ -14,6 +14,8 @@ import sqlalchemy as sa
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from sqlalchemy.orm import Session
 
+from app.api.v1.auth import _client_ip
+from app.core.cache import check_rate_limit, register_failed_attempt, reset_rate_limit
 from app.core.config import get_settings
 from app.core.security import hash_pin
 from app.db.session import get_db
@@ -36,12 +38,28 @@ LICENSE_ALPHABET = string.ascii_uppercase + string.digits
 
 def require_platform_key(request: Request) -> None:
     settings = get_settings()
+    ip = _client_ip(request)
+    window = settings.platform_key_lockout_minutes * 60
+    limit = check_rate_limit(
+        "platform-key", ip, settings.platform_key_max_attempts, window
+    )
+    if not limit.allowed:
+        raise HTTPException(
+            status_code=429,
+            detail={
+                "detail": "Demasiados intentos desde esta conexión. Espere antes de reintentar.",
+                "code": "RATE_LIMIT",
+                "retry_after": limit.retry_after,
+            },
+        )
     provided = request.headers.get("X-Platform-Key", "")
     if not provided or not secrets.compare_digest(provided, settings.platform_api_key):
+        register_failed_attempt("platform-key", ip, window)
         raise HTTPException(
             status_code=403,
             detail={"detail": "Clave de plataforma inválida.", "code": "INVALID_PLATFORM_KEY"},
         )
+    reset_rate_limit("platform-key", ip)
 
 
 def _generate_license_key(db: Session) -> str:

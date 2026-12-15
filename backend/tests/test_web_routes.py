@@ -67,6 +67,18 @@ def test_csp_has_no_unused_unpkg_or_eval():
     assert "'unsafe-eval'" not in csp
 
 
+def test_cors_allowlist_is_explicit_not_wildcard():
+    """CORS acotado a lo que usan panel/app: ni métodos ni cabeceras ``*``."""
+    app = create_app()
+    cors = [m for m in app.user_middleware if m.cls.__name__ == "CORSMiddleware"]
+    assert cors, "se esperaba CORSMiddleware en desarrollo"
+    opts = cors[0].kwargs
+    assert "*" not in opts["allow_methods"]
+    assert "*" not in {h.upper() for h in opts["allow_headers"]}
+    headers = {h.upper() for h in opts["allow_headers"]}
+    assert {"AUTHORIZATION", "CONTENT-TYPE", "X-PLATFORM-KEY"} <= headers
+
+
 def test_health_answers_head():
     """Los monitores de disponibilidad usan HEAD; un 404 se lee como caída."""
     client = TestClient(create_app())

@@ -10,9 +10,23 @@ from fastapi import HTTPException
 
 from app.api.deps import require_active_license
 from app.api.v1.auth import _client_ip
+from app.api.v1.platform import require_platform_key
+from app.core.cache import cache
+from app.core.config import get_settings
 from app.models.enums import SubscriptionStatus
 from app.services.licensing import LicenseError
 from app.services.reports import _cell
+
+
+@pytest.fixture(autouse=True)
+def _clear_rate_limit_cache():
+    cache._redis = None
+    with cache._lock:
+        cache._memory.clear()
+    yield
+    cache._redis = None
+    with cache._lock:
+        cache._memory.clear()
 
 
 def _user(user_id, company_id) -> SimpleNamespace:
@@ -81,6 +95,40 @@ def test_client_ip_ignores_spoofed_leftmost_when_alone():
         client=SimpleNamespace(host="10.0.0.1"),
     )
     assert _client_ip(request) == "203.0.113.7"
+
+
+# ------------------------------------------------- platform key rate limit --
+def _platform_request(key: str, ip: str = "203.0.113.9") -> SimpleNamespace:
+    return SimpleNamespace(
+        headers={"X-Platform-Key": key},
+        client=SimpleNamespace(host=ip),
+    )
+
+
+def test_platform_key_throttles_after_failed_attempts_from_same_ip():
+    for _ in range(5):
+        with pytest.raises(HTTPException) as exc:
+            require_platform_key(request=_platform_request("clave-incorrecta"))
+        assert exc.value.status_code == 403
+
+    # Ni con la clave correcta: la IP queda bloqueada hasta que pase la ventana.
+    with pytest.raises(HTTPException) as exc:
+        require_platform_key(request=_platform_request(get_settings().platform_api_key))
+    assert exc.value.status_code == 429
+    assert exc.value.detail["code"] == "RATE_LIMIT"
+
+
+def test_platform_key_success_resets_failed_counter():
+    for _ in range(3):
+        with pytest.raises(HTTPException):
+            require_platform_key(request=_platform_request("clave-incorrecta"))
+    require_platform_key(request=_platform_request(get_settings().platform_api_key))
+
+    # El contador se reinició: otros 3 fallos aún no disparan el bloqueo.
+    for _ in range(3):
+        with pytest.raises(HTTPException) as exc:
+            require_platform_key(request=_platform_request("clave-incorrecta"))
+        assert exc.value.status_code == 403
 
 
 def test_client_ip_falls_back_to_socket():

@@ -18,7 +18,9 @@ def get_pod_file(file_id: uuid.UUID, db: Session = Depends(get_db)) -> Response:
     """Serve a signature/photo by its unguessable UUID.
 
     No token is required because the panel renders it from an <img> tag. The
-    UUID is the capability; there is no listing endpoint.
+    UUID is the capability; there is no listing endpoint. The response is
+    private-cache only (one day, revalidated with ETag): a leaked link must
+    not live for a year in shared caches.
     """
     pod = db.get(PodFile, file_id)
     if pod is None:
@@ -30,7 +32,7 @@ def get_pod_file(file_id: uuid.UUID, db: Session = Depends(get_db)) -> Response:
         content=pod.data,
         media_type=pod.content_type,
         headers={
-            "Cache-Control": "public, max-age=31536000, immutable",
+            "Cache-Control": "private, max-age=86400",
             "ETag": pod.sha256,
         },
     )

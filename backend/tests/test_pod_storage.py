@@ -73,6 +73,9 @@ def test_photo_is_compressed_and_served_from_the_database(db, tenant):
     assert served.body == pod.data
     assert served.media_type == "image/jpeg"
     assert served.headers["etag"] == pod.sha256
+    # Nada de cache pública de un año: un enlace filtrado no debe vivir en
+    # cachés compartidas; el navegador revalida con ETag tras un día.
+    assert served.headers["cache-control"] == "private, max-age=86400"
 
 
 def test_signature_keeps_png_format(db, tenant):
