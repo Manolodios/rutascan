@@ -79,6 +79,16 @@ def test_cors_allowlist_is_explicit_not_wildcard():
     assert {"AUTHORIZATION", "CONTENT-TYPE", "X-PLATFORM-KEY"} <= headers
 
 
+def test_legal_pages_are_served():
+    client = TestClient(create_app())
+    terms = client.get("/terminos.html")
+    assert terms.status_code == 200
+    assert "Términos" in terms.text
+    privacy = client.get("/privacidad.html")
+    assert privacy.status_code == 200
+    assert "Política de privacidad" in privacy.text
+
+
 def test_health_answers_head():
     """Los monitores de disponibilidad usan HEAD; un 404 se lee como caída."""
     client = TestClient(create_app())

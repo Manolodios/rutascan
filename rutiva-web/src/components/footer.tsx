@@ -29,6 +29,12 @@ export function Footer() {
             <Link href="/app" className="hover:text-white transition">
               Entrar al panel
             </Link>
+            <a href="/terminos.html" className="hover:text-white transition">
+              Términos de servicio
+            </a>
+            <a href="/privacidad.html" className="hover:text-white transition">
+              Privacidad
+            </a>
           </div>
         </div>
         <div className="mt-10 border-t border-white/10 pt-6 text-xs text-white/50">

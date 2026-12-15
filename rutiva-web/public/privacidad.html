@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Política de privacidad de Rutiva: qué datos de rutas y entregas se recogen y para qué." />
+<title>Política de privacidad · Rutiva</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1c1917; background: #fafaf9; line-height: 1.65; }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 20px 80px; }
+  h1 { font-size: 2rem; margin-bottom: 4px; }
+  h2 { font-size: 1.15rem; margin-top: 36px; }
+  p, li { color: #44403c; }
+  .meta { color: #78716c; font-size: 0.9rem; }
+  a { color: #b91c1c; }
+  .back { display: inline-block; margin-bottom: 24px; text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="/">← Volver a Rutiva</a>
+  <h1>Política de privacidad</h1>
+  <p class="meta">Última actualización: 15 de diciembre de 2026</p>
+
+  <p>Rutiva es un servicio de control de rutas y entregas para empresas
+  distribuidoras. Esta política explica qué datos trata el servicio, para qué
+  y con quién se comparte. Los términos de uso están en nuestra página de
+  <a href="/terminos.html">términos de servicio</a>.</p>
+
+  <h2>1. Datos que recogemos</h2>
+  <ul>
+    <li><strong>Datos de la empresa y sus usuarios:</strong> nombre de la
+    empresa, llave de licencia, nombres, cédulas y roles del personal, y el
+    PIN de acceso (guardado únicamente como hash bcrypt).</li>
+    <li><strong>Datos operativos:</strong> productos, rutas y manifiesto de
+    carga, y el registro de cada escaneo: producto, acción (cargar, entregar
+    o rechazar), hora, ubicación GPS, precisión y dispositivo utilizado.</li>
+    <li><strong>Evidencia de entrega:</strong> la firma y/o la foto que el
+    conductor captura en su teléfono al entregar, asociadas al escaneo
+    correspondiente.</li>
+    <li><strong>Datos técnicos:</strong> identificador del dispositivo,
+    versión de la aplicación, dirección IP de las conexiones y eventos de
+    seguridad (intentos de acceso fallidos, bloqueos de licencia, entre
+    otros).</li>
+  </ul>
+  <p>La demostración pública no recoge datos reales: trabaja con datos de
+  ejemplo y es de solo lectura.</p>
+
+  <h2>2. Para qué se usan</h2>
+  <ul>
+    <li>Operar el servicio: asignar rutas, registrar entregas y mantener el
+    mapa en vivo del panel de la empresa.</li>
+    <li>Generar los reportes que la empresa consulta sobre su operación.</li>
+    <li>Proteger el servicio: detectar intentos de acceso no autorizados,
+    escaneos falsos o ubicaciones simuladas, y hacer cumplir licencias y
+    límites de dispositivos.</li>
+  </ul>
+  <p>No vendemos datos personales. La empresa cliente es la responsable de los
+  datos de sus operarios y clientes que registra en Rutiva; nosotros los
+  tratamos por cuenta de la empresa para prestarle el servicio.</p>
+
+  <h2>3. Con quién se comparte</h2>
+  <ul>
+    <li><strong>Proveedores de infraestructura:</strong> el alojamiento en la
+    nube (Render) y los servicios de base de datos y caché que mantienen la
+    aplicación en línea.</li>
+    <li><strong>Mapas:</strong> el panel carga teselas de OpenStreetMap; como
+    cualquier sitio web, esa carga expone la dirección IP de la conexión al
+    servidor de mapas.</li>
+    <li><strong>Autoridades:</strong> únicamente cuando una norma aplicable o
+    una orden legal lo exija.</li>
+  </ul>
+  <p>El personal de una misma empresa solo ve los datos de su empresa: el
+  aislamiento entre empresas se aplica en cada consulta del sistema.</p>
+
+  <h2>4. Conservación y seguridad</h2>
+  <p>Los datos se conservan mientras la empresa mantenga su suscripción y
+  durante los plazos que exijan las obligaciones legales aplicables. Las
+  contraseñas-equivalente (PIN) se guardan con hash bcrypt; las sesiones del
+  panel y la aplicación usan tokens de corta vida con renovación controlada;
+  las comunicaciones viajan por HTTPS y el acceso de plataforma del operador
+  está limitado por intentos desde cada conexión.</p>
+
+  <h2>5. Tus derechos</h2>
+  <p>La empresa cliente puede consultar, corregir o solicitar la eliminación
+  de los datos de su cuenta a través del administrador de su empresa o
+  escribiéndonos por el enlace de WhatsApp de la página principal. Como
+  operario, también puedes pedir a tu empresa que ejerza estos derechos sobre
+  tus datos.</p>
+
+  <h2>6. Cambios</h2>
+  <p>Si esta política cambia de forma importante, publicaremos la versión
+  nueva en esta misma página con su fecha de actualización.</p>
+</main>
+</body>
+</html>

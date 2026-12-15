@@ -37,8 +37,8 @@ await cp(staticSrc, resolve(landing, "_next/static"), { recursive: true });
 
 await copyFile(htmlSrc, resolve(landing, "index.html"));
 
-// SEO: viven en public/ para que `next build` y este script no los pierdan.
-for (const file of ["robots.txt", "sitemap.xml"]) {
+// SEO y legales: viven en public/ para que `next build` y este script no los pierdan.
+for (const file of ["robots.txt", "sitemap.xml", "terminos.html", "privacidad.html"]) {
   try {
     await copyFile(resolve(root, "public", file), resolve(landing, file));
   } catch {
