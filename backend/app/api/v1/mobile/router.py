@@ -32,7 +32,7 @@ from app.schemas.mobile import (
 from app.services import licensing
 from app.services.audit import persist_security_events
 from app.services.manifest import build_today_manifest
-from app.services.pod import InvalidPodImage, prepare_pod
+from app.services.pod import InvalidPodImage, evidence_url_is_valid, prepare_pod
 from app.services.scans import ScanError, process_scan, process_scan_batch
 
 router = APIRouter(prefix="/mobile", tags=["mobile"])
@@ -245,10 +245,13 @@ def attach_pod(
 ) -> Message:
     """Attach signature/photo URLs to an already-synced scan (by scan_uuid)."""
     _ensure_field_role(ctx)
-    for url in (payload.pod_signature_url, payload.pod_photo_url):
-        # Solo rutas internas de Rutiva: evita que un cliente guarde URLs
-        # externas o esquemas peligrosos que luego se muestren en el panel.
-        if url and not url.startswith(("/uploads/", "/api/v1/pod/")):
+    # La evidencia debe ser de ESTA empresa y del tipo del campo: sin esto un
+    # cliente podría adjuntar la firma/foto de otra empresa a su entrega.
+    for url, kind in (
+        (payload.pod_signature_url, "signature"),
+        (payload.pod_photo_url, "photo"),
+    ):
+        if url and not evidence_url_is_valid(db, ctx.company.id, url, kind):
             raise HTTPException(
                 status_code=422,
                 detail={"detail": "URL de evidencia no válida.", "code": "INVALID_POD_URL"},

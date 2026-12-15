@@ -35,6 +35,7 @@ from app.models.route import Route, RouteDetail
 from app.models.truck import Truck
 from app.models.user import User
 from app.services.audit import PendingSecurityEvent, persist_security_events
+from app.services.pod import evidence_url_is_valid
 
 TERMINAL_DETAIL_STATUSES = (DetailStatus.DELIVERED, DetailStatus.REJECTED)
 
@@ -151,6 +152,16 @@ def process_scan(
             product_description=product.description if product else "",
             message="Escaneo ya sincronizado previamente (idempotente).",
         )
+
+    # --- evidence ownership ----------------------------------------------------
+    # Igual que en pod-attach: la firma/foto debe existir, ser de esta empresa
+    # y del tipo indicado; si no, se rechaza el escaneo sin tocar el manifiesto.
+    for url, kind in (
+        (payload.pod_signature_url, "signature"),
+        (payload.pod_photo_url, "photo"),
+    ):
+        if url and not evidence_url_is_valid(db, company.id, url, kind):
+            raise ScanError(422, "INVALID_POD_URL", "URL de evidencia no válida.")
 
     now = utcnow()
     flags: dict = {}

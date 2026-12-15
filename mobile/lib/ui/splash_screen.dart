@@ -123,6 +123,7 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _logout() async {
+    await widget.api.logout();
     await widget.session.logout();
     if (!mounted) return;
     _goTo(LoginScreen(

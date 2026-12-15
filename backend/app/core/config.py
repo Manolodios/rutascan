@@ -35,8 +35,8 @@ class Settings(BaseSettings):
     # --- Auth / tokens ---------------------------------------------
     secret_key: str = "dev-secret-key-change-me-in-production-0000"
     jwt_algorithm: str = "HS256"
-    access_token_minutes: int = 120          # 2h - ventana corta, refresh renueva
-    refresh_token_days: int = 60
+    access_token_minutes: int = 60           # 1h - ventana corta, refresh renueva
+    refresh_token_days: int = 30             # tope si roban un refresh token
     grace_token_days: int = 3                # offline grace window (mobile)
 
     # --- Licensing / anti-piracy -----------------------------------

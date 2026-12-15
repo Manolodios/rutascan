@@ -89,6 +89,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (confirmed != true) return;
+    // Revoca la sesión en el servidor (best-effort) y limpia la copia local.
+    await widget.api.logout();
     await widget.session.logout();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(

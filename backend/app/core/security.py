@@ -1,8 +1,8 @@
 """PIN hashing (bcrypt) and JWT token helpers.
 
 Token types:
-  - access : short/medium lived (default 8h) API access
-  - refresh: long lived (default 60d), rotated on every refresh call
+  - access : short lived (default 1h) API access
+  - refresh: long lived (default 30d), rotated on every refresh call
   - grace  : server-signed offline permit for the mobile app (default 3 days).
              The device caches it and can keep scanning without connectivity
              until it expires; then a server heartbeat is mandatory.

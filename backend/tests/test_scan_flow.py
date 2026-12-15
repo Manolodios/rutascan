@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.core.geo import utcnow
-from app.models import DeliveryLog, DetailStatus, RouteDetail, RouteStatus, SyncBatch
+from app.models import Company, DeliveryLog, DetailStatus, PodFile, RouteDetail, RouteStatus, SyncBatch
 from app.schemas.mobile import ScanRequest
 from app.services.scans import ScanError, process_scan, process_scan_batch
 
@@ -82,6 +82,74 @@ def test_unknown_qr_not_found(db, tenant):
             db, company=tenant.company, driver=tenant.driver, device_uuid=DEVICE, payload=payload
         )
     assert excinfo.value.code == "ITEM_NOT_FOUND"
+
+
+def test_scan_rejects_evidence_from_another_company(db, tenant):
+    from datetime import date
+
+    other = Company(
+        name="Other Co",
+        tax_id="OTHER-1",
+        license_key="RUTA-OTHER-0001",
+        expiration_date=date(2030, 1, 1),
+        max_trucks=1,
+    )
+    db.add(other)
+    db.flush()
+    foreign = PodFile(
+        company_id=other.id,
+        kind="photo",
+        content_type="image/jpeg",
+        size_bytes=3,
+        sha256="0" * 64,
+        data=b"img",
+    )
+    db.add(foreign)
+    db.commit()
+
+    payload = make_scan(
+        scan_uuid="foreign-pod-0001", pod_photo_url=f"/api/v1/pod/{foreign.id}"
+    )
+    with pytest.raises(ScanError) as excinfo:
+        process_scan(
+            db, company=tenant.company, driver=tenant.driver, device_uuid=DEVICE, payload=payload
+        )
+    assert excinfo.value.code == "INVALID_POD_URL"
+    assert excinfo.value.status_code == 422
+
+
+def test_scan_rejects_external_evidence_url(db, tenant):
+    payload = make_scan(
+        scan_uuid="external-pod-0001",
+        pod_photo_url="https://evil.example/foto.jpg",
+    )
+    with pytest.raises(ScanError) as excinfo:
+        process_scan(
+            db, company=tenant.company, driver=tenant.driver, device_uuid=DEVICE, payload=payload
+        )
+    assert excinfo.value.code == "INVALID_POD_URL"
+
+
+def test_scan_accepts_own_company_evidence(db, tenant):
+    own = PodFile(
+        company_id=tenant.company.id,
+        kind="photo",
+        content_type="image/jpeg",
+        size_bytes=3,
+        sha256="1" * 64,
+        data=b"img",
+    )
+    db.add(own)
+    db.commit()
+
+    payload = make_scan(
+        scan_uuid="own-pod-0001", pod_photo_url=f"/api/v1/pod/{own.id}"
+    )
+    outcome = process_scan(
+        db, company=tenant.company, driver=tenant.driver, device_uuid=DEVICE, payload=payload
+    )
+    db.commit()
+    assert outcome.result == "ACCEPTED"
 
 
 def test_mock_gps_hard_rejected(db, tenant):

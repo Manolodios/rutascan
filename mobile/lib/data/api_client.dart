@@ -17,10 +17,11 @@ import 'session_store.dart';
 /// * transparently refreshes an expired access token once (401 -> refresh -> retry)
 /// * translates errors into [ApiException] with `statusCode` + `code`
 class ApiClient {
-  ApiClient(this.session);
+  ApiClient(this.session, [http.Client? client])
+      : _client = client ?? http.Client();
 
   final SessionStore session;
-  final http.Client _client = http.Client();
+  final http.Client _client;
 
   Uri _uri(String path) => Uri.parse('${session.effectiveServerUrl}$path');
 
@@ -64,6 +65,38 @@ class ApiClient {
           'app_version': AppConfig.appVersion,
         },
       );
+
+  /// Best-effort server logout: revokes access + refresh tokens so a copy of
+  /// the session cannot be reused after the driver signs out on this phone.
+  /// Returns false (never throws) when there is no session or no network;
+  /// the caller still clears the local session either way.
+  Future<bool> logout() async {
+    if (session.accessToken == null || session.refreshToken == null) {
+      return false;
+    }
+    Future<void> revoke() => _request(
+          'POST',
+          '/auth/logout',
+          body: {'refresh_token': session.refreshToken},
+        );
+    try {
+      await revoke();
+      return true;
+    } on ApiException catch (e) {
+      // Access token expired: refresh once and retry the revocation.
+      if (e.isAuth && await _refreshTokens()) {
+        try {
+          await revoke();
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<Map<String, dynamic>> getJson(String path) =>
       _authed(() => _request('GET', path));

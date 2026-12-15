@@ -12,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.cache import cache
-from app.core.security import create_access_token, create_refresh_token
+from app.core.security import create_access_token, create_refresh_token, decode_token
 from app.db.session import get_db
 from app.main import create_app
 from app.models.revoked_token import RevokedToken
@@ -39,6 +39,22 @@ def _client(db, user):
     app.dependency_overrides[get_db] = lambda: db
     access = create_access_token(str(user.id), str(user.company_id), user.role.value)
     return TestClient(app), access
+
+
+def test_token_lifetimes_are_bounded(tenant):
+    """Un token robado no debe dar acceso por horas/días: acceso <= 60 min,
+    refresh <= 30 días (la app y el panel renuevan solos al vencer)."""
+    access = decode_token(
+        create_access_token(str(tenant.admin.id), str(tenant.company.id), "ADMIN"),
+        expected_type="access",
+    )
+    refresh = decode_token(
+        create_refresh_token(str(tenant.admin.id), str(tenant.company.id), "ADMIN"),
+        expected_type="refresh",
+    )
+
+    assert access["exp"] - access["iat"] <= 60 * 60
+    assert refresh["exp"] - refresh["iat"] <= 30 * 86400
 
 
 def test_revocation_survives_cache_restart(db):

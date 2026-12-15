@@ -15,7 +15,7 @@ from app.api.deps import MobileContext
 from app.api.v1.mobile.router import attach_pod, upload_pod
 from app.api.v1.pod import get_pod_file
 from app.core.geo import utcnow
-from app.models import DeliveryLog, PodFile, ScanAction
+from app.models import Company, DeliveryLog, PodFile, ScanAction
 from app.schemas.mobile import PodAttachRequest
 
 
@@ -126,6 +126,116 @@ def test_attach_accepts_database_evidence_url(db, tenant):
     assert message.code == "POD_ATTACHED"
     db.refresh(log)
     assert log.pod_photo_url == response.url
+
+
+def _foreign_pod_url(db, *, kind: str = "photo") -> str:
+    """URL de una evidencia que pertenece a otra empresa."""
+    from datetime import date
+
+    other = Company(
+        name="Other Co",
+        tax_id="OTHER-1",
+        license_key="RUTA-OTHER-0001",
+        expiration_date=date(2030, 1, 1),
+        max_trucks=1,
+    )
+    db.add(other)
+    db.flush()
+    pod = PodFile(
+        company_id=other.id,
+        kind=kind,
+        content_type="image/jpeg",
+        size_bytes=3,
+        sha256="0" * 64,
+        data=b"img",
+    )
+    db.add(pod)
+    db.commit()
+    return f"/api/v1/pod/{pod.id}"
+
+
+def _log(db, tenant, scan_uuid: str) -> DeliveryLog:
+    log = DeliveryLog(
+        company_id=tenant.company.id,
+        route_detail_id=tenant.detail_a.id,
+        driver_id=tenant.driver.id,
+        scan_uuid=scan_uuid,
+        action=ScanAction.DELIVER,
+        quantity=1,
+        scan_timestamp_utc=utcnow(),
+        server_timestamp_utc=utcnow(),
+        latitude=10.399,
+        longitude=-71.436,
+        device_uuid="TEST-DEVICE",
+    )
+    db.add(log)
+    db.commit()
+    return log
+
+
+def test_attach_rejects_evidence_from_another_company(db, tenant):
+    log = _log(db, tenant, f"pod-{uuid.uuid4()}")
+    foreign_url = _foreign_pod_url(db)
+
+    with pytest.raises(HTTPException) as exc:
+        attach_pod(
+            PodAttachRequest(scan_uuid=log.scan_uuid, pod_photo_url=foreign_url),
+            ctx=_ctx(tenant),
+            db=db,
+        )
+
+    assert exc.value.status_code == 422
+    assert exc.value.detail["code"] == "INVALID_POD_URL"
+    db.refresh(log)
+    assert log.pod_photo_url is None
+
+
+def test_attach_rejects_pod_of_the_wrong_kind(db, tenant):
+    # Una firma no puede adjuntarse como foto (y viceversa).
+    signature = _upload(db, tenant, _png(800, 400, transparent=True), kind="signature")
+    log = _log(db, tenant, f"pod-{uuid.uuid4()}")
+
+    with pytest.raises(HTTPException) as exc:
+        attach_pod(
+            PodAttachRequest(scan_uuid=log.scan_uuid, pod_photo_url=signature.url),
+            ctx=_ctx(tenant),
+            db=db,
+        )
+
+    assert exc.value.status_code == 422
+    assert exc.value.detail["code"] == "INVALID_POD_URL"
+
+
+def test_attach_rejects_nonexistent_pod_id(db, tenant):
+    log = _log(db, tenant, f"pod-{uuid.uuid4()}")
+
+    with pytest.raises(HTTPException) as exc:
+        attach_pod(
+            PodAttachRequest(
+                scan_uuid=log.scan_uuid,
+                pod_signature_url=f"/api/v1/pod/{uuid.uuid4()}",
+            ),
+            ctx=_ctx(tenant),
+            db=db,
+        )
+
+    assert exc.value.status_code == 422
+    assert exc.value.detail["code"] == "INVALID_POD_URL"
+
+
+def test_attach_accepts_legacy_local_pod_path(db, tenant):
+    # Compatibilidad: escaneos antiguos con evidencia en /uploads/pod/.
+    log = _log(db, tenant, f"pod-{uuid.uuid4()}")
+
+    message = attach_pod(
+        PodAttachRequest(
+            scan_uuid=log.scan_uuid, pod_signature_url="/uploads/pod/firma-1.png"
+        ),
+        ctx=_ctx(tenant),
+        db=db,
+    )
+
+    assert message.code == "POD_ATTACHED"
 
 
 def test_attach_still_rejects_external_urls(db, tenant):
