@@ -566,6 +566,151 @@ void main() {
     expect(await db.countPodPending(owner), 0);
   });
 
+  test('un 404 al adjuntar evidencia huérfana borra la fila y el archivo',
+      () async {
+    final file = File('${supportDir.path}\\pod_404_orphan.png')
+      ..writeAsBytesSync(podBytes);
+    await db.addPodPending(
+      PodPending(
+        scanUuid: 'orphan-scan',
+        kind: 'signature',
+        localPath: file.path,
+        createdAt: DateTime.utc(2026, 12, 15, 10).toIso8601String(),
+      ),
+      owner: owner,
+    );
+    final sync = SyncEngine(
+      api: ApiClient(
+        session,
+        MockClient((request) async {
+          if (request.url.path.endsWith('/pod')) {
+            return http.Response(
+              jsonEncode({
+                'url': '/api/v1/pod/orphan.png',
+                'kind': 'signature',
+              }),
+              200,
+            );
+          }
+          return http.Response(
+            jsonEncode({
+              'detail': 'Escaneo no encontrado',
+              'code': 'NOT_FOUND',
+            }),
+            404,
+          );
+        }),
+      ),
+      db: db,
+    );
+
+    await sync.flush(manual: true);
+
+    expect(await db.countPodPending(owner), 0);
+    expect(file.existsSync(), isFalse);
+  });
+
+  test('un error no transitorio al subir evidencia conserva fila y archivo',
+      () async {
+    final file = File('${supportDir.path}\\pod_402_keep.png')
+      ..writeAsBytesSync(podBytes);
+    await db.addPodPending(
+      PodPending(
+        scanUuid: 'licensed-scan',
+        kind: 'photo',
+        localPath: file.path,
+        createdAt: DateTime.utc(2026, 12, 15, 10).toIso8601String(),
+      ),
+      owner: owner,
+    );
+    final sync = SyncEngine(
+      api: ApiClient(
+        session,
+        MockClient(
+          (request) async => http.Response(
+            jsonEncode({
+              'detail': 'Licencia vencida',
+              'code': 'SUBSCRIPTION_EXPIRED',
+            }),
+            402,
+          ),
+        ),
+      ),
+      db: db,
+    );
+
+    await sync.flush(manual: true);
+
+    expect(await db.countPodPending(owner), 1);
+    expect(file.existsSync(), isTrue);
+  });
+
+  test('cada intento fallido de sincronización incrementa attempt_count',
+      () async {
+    final sync = SyncEngine(
+      api: ApiClient(
+        session,
+        MockClient(
+          (request) async => http.Response(
+            jsonEncode({'detail': 'No disponible', 'code': 'UNAVAILABLE'}),
+            503,
+          ),
+        ),
+      ),
+      db: db,
+    );
+    await db.enqueuePendingScan(_scan('attempt-scan'), owner: owner);
+
+    await sync.flush(manual: true);
+    await sync.flush(manual: true);
+
+    final stored =
+        (await db.pendingScans(owner: owner, includeFailed: true)).single;
+    expect(stored.attemptCount, 2);
+  });
+
+  test('un rechazo del servidor cuenta intentos y el reintento los acumula',
+      () async {
+    final sync = SyncEngine(
+      api: ApiClient(
+        session,
+        MockClient((request) async {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          final items = (body['items'] as List).cast<Map<String, dynamic>>();
+          return http.Response(
+            jsonEncode({
+              'results': [
+                for (final item in items)
+                  {
+                    'scan_uuid': item['scan_uuid'],
+                    'qr_code': item['qr_code'],
+                    'accepted': false,
+                    'duplicate': false,
+                    'code': 'ITEM_NOT_IN_MANIFEST',
+                    'message': 'Producto fuera.',
+                  },
+              ],
+            }),
+            200,
+          );
+        }),
+      ),
+      db: db,
+    );
+    await db.enqueuePendingScan(_scan('reject-scan'), owner: owner);
+
+    await sync.flush(manual: true);
+    var stored =
+        (await db.pendingScans(owner: owner, includeFailed: true)).single;
+    expect(stored.failed, isTrue);
+    expect(stored.attemptCount, 1);
+
+    await sync.retryFailedScan('reject-scan');
+    stored = (await db.pendingScans(owner: owner, includeFailed: true)).single;
+    expect(stored.failed, isTrue);
+    expect(stored.attemptCount, 2);
+  });
+
   test('isTransient clasifica red, throttling y errores 5xx', () {
     for (final status in [0, 408, 425, 429, 500, 502, 503, 504]) {
       expect(

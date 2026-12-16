@@ -67,8 +67,7 @@ class SyncEngine extends ChangeNotifier {
       _online = true; // assume online; live scan will fall back to the queue
     }
 
-    _connectivitySub =
-        _connectivity.onConnectivityChanged.listen((results) {
+    _connectivitySub = _connectivity.onConnectivityChanged.listen((results) {
       final wasOffline = !_online;
       _online = _isConnected(results);
       notifyListeners();
@@ -330,14 +329,23 @@ class SyncEngine extends ChangeNotifier {
       }
       if (valid.isEmpty) continue;
 
-      final response = await api.postJson(
-        '/api/v1/mobile/deliveries/sync-batch',
-        {
-          'items': valid.map((s) => s.toScanItemJson()).toList(),
-          'batch_reference':
-              'flutter-${DateTime.now().microsecondsSinceEpoch}',
-        },
-      );
+      final Map<String, dynamic> response;
+      try {
+        response = await api.postJson(
+          '/api/v1/mobile/deliveries/sync-batch',
+          {
+            'items': valid.map((s) => s.toScanItemJson()).toList(),
+            'batch_reference':
+                'flutter-${DateTime.now().microsecondsSinceEpoch}',
+          },
+        );
+      } on ApiException {
+        await db.incrementScanAttempts(
+          valid.map((s) => s.scanUuid),
+          owner: owner,
+        );
+        rethrow;
+      }
       contacted = true;
 
       final results = response['results'];
@@ -413,8 +421,14 @@ class SyncEngine extends ChangeNotifier {
         }
       } on ApiException catch (e) {
         if (e.statusCode == 404) {
-          // Orphan pod (scan never landed on the server).
+          // Orphan pod (scan never landed on the server): drop the row and
+          // its local artifact so it does not linger forever.
           await db.deletePodPending(id, owner: owner);
+          try {
+            await file.delete();
+          } catch (_) {
+            // Non-fatal: nothing else references this file.
+          }
           continue;
         }
         if (e.isTransient) rethrow;

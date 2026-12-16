@@ -137,6 +137,58 @@ void main() {
     );
   });
 
+  test('markScanFailed incrementa attempt_count y clearScanFailure lo conserva',
+      () async {
+    final db = LocalDb.forTesting(databaseFactoryFfi);
+    addTearDown(db.close);
+    final a = _owner('a');
+    final b = _owner('b');
+    await db.enqueuePendingScan(_scan('scan-a'), owner: a);
+    await db.enqueuePendingScan(_scan('scan-b'), owner: b);
+
+    await db.markScanFailed('scan-a', 'QR_INVALID: malo', owner: a);
+    expect(
+      (await db.pendingScans(owner: a, includeFailed: true))
+          .single
+          .attemptCount,
+      1,
+    );
+    expect(
+      (await db.pendingScans(owner: b, includeFailed: true))
+          .single
+          .attemptCount,
+      0,
+    );
+
+    await db.markScanFailed('scan-a', 'QR_INVALID: malo', owner: a);
+    await db.clearScanFailure('scan-a', owner: a);
+    final stored = (await db.pendingScans(owner: a)).single;
+    expect(stored.failed, isFalse);
+    expect(stored.lastError, isNull);
+    expect(stored.attemptCount, 2);
+  });
+
+  test('incrementScanAttempts solo toca filas del dueño', () async {
+    final db = LocalDb.forTesting(databaseFactoryFfi);
+    addTearDown(db.close);
+    final a = _owner('a');
+    final b = _owner('b');
+    await db.enqueuePendingScan(_scan('scan-a1'), owner: a);
+    await db.enqueuePendingScan(_scan('scan-a2'), owner: a);
+    await db.enqueuePendingScan(_scan('scan-b1'), owner: b);
+
+    await db.incrementScanAttempts(['scan-a1', 'scan-a2', 'scan-b1'], owner: a);
+
+    expect(
+      (await db.pendingScans(owner: a)).map((s) => s.attemptCount),
+      [1, 1],
+    );
+    expect(
+      (await db.pendingScans(owner: b)).single.attemptCount,
+      0,
+    );
+  });
+
   test('la caché del manifiesto solo se ve para su dueño', () async {
     final db = LocalDb.forTesting(databaseFactoryFfi);
     addTearDown(db.close);

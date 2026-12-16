@@ -210,11 +210,27 @@ class LocalDb {
     required QueueOwner owner,
   }) async {
     final db = await _database;
-    await db.update(
-      'pending_scans',
-      {'failed': 1, 'last_error': error},
-      where: 'scan_uuid = ? AND ${owner.whereClause}',
-      whereArgs: [scanUuid, ...owner.whereArgs],
+    await db.rawUpdate(
+      'UPDATE pending_scans SET failed = 1, last_error = ?, '
+      'attempt_count = attempt_count + 1 '
+      'WHERE scan_uuid = ? AND ${owner.whereClause}',
+      [error, scanUuid, ...owner.whereArgs],
+    );
+  }
+
+  /// Counts one failed send attempt for each scan still in the queue.
+  Future<void> incrementScanAttempts(
+    Iterable<String> scanUuids, {
+    required QueueOwner owner,
+  }) async {
+    final uuids = scanUuids.toList(growable: false);
+    if (uuids.isEmpty) return;
+    final db = await _database;
+    final placeholders = List.filled(uuids.length, '?').join(', ');
+    await db.rawUpdate(
+      'UPDATE pending_scans SET attempt_count = attempt_count + 1 '
+      'WHERE scan_uuid IN ($placeholders) AND ${owner.whereClause}',
+      [...uuids, ...owner.whereArgs],
     );
   }
 

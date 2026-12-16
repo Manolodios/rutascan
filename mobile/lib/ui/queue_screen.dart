@@ -186,6 +186,14 @@ class _ScanTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('$actionLabel · ${fmt.format(created)}'),
+            if (scan.attemptCount > 0)
+              Text(
+                'Intentos: ${scan.attemptCount}',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.muted(context),
+                ),
+              ),
             if (scan.failed && scan.lastError != null)
               Text(
                 scan.lastError!,

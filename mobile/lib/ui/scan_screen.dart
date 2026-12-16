@@ -388,7 +388,7 @@ class _ScanScreenState extends State<ScanScreen> {
               controller: _controller,
               fit: BoxFit.cover,
               onDetect: _onDetect,
-              errorBuilder: (context, error, child) => _CameraError(
+              errorBuilder: (context, error) => _CameraError(
                 message:
                     'No se pudo abrir la cámara (${error.errorCode.name}). '
                     'Verifique los permisos de la aplicación.',
