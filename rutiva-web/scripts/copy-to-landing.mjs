@@ -7,7 +7,8 @@
  * static folder must land in landing/_next/static (not landing/_next).
  *
  * <project>/landing/_next is a generated folder: this script owns it and
- * rewrites it completely on every run.
+ * rewrites it completely on every run. The same applies to landing/img and
+ * landing/fonts, which mirror public/img and public/fonts.
  */
 import { access, copyFile, cp, mkdir, rm } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -16,6 +17,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
 const nextDir = resolve(root, ".next");
+const publicDir = resolve(root, "public");
 const landing = resolve(root, "..", "landing");
 
 const htmlSrc = resolve(nextDir, "server/app/index.html");
@@ -37,22 +39,35 @@ await cp(staticSrc, resolve(landing, "_next/static"), { recursive: true });
 
 await copyFile(htmlSrc, resolve(landing, "index.html"));
 
-// SEO y legales: viven en public/ para que `next build` y este script no los pierdan.
-for (const file of ["robots.txt", "sitemap.xml", "terminos.html", "privacidad.html"]) {
+// SEO, legales e iconos: viven en public/ para que `next build` y este script no los pierdan.
+for (const file of [
+  "robots.txt",
+  "sitemap.xml",
+  "terminos.html",
+  "privacidad.html",
+  "favicon.ico",
+  "favicon.svg",
+  "apple-touch-icon.png",
+  "og.png",
+]) {
   try {
-    await copyFile(resolve(root, "public", file), resolve(landing, file));
+    await copyFile(resolve(publicDir, file), resolve(landing, file));
   } catch {
     // optional
   }
 }
 
-try {
-  await copyFile(
-    resolve(nextDir, "server/app/favicon.ico.body"),
-    resolve(landing, "favicon.ico"),
-  );
-} catch {
-  // favicon is optional
+// Carpetas estáticas (capturas del producto y fuentes locales).
+for (const dir of ["img", "fonts"]) {
+  const src = resolve(publicDir, dir);
+  const dest = resolve(landing, dir);
+  try {
+    await access(src);
+  } catch {
+    continue;
+  }
+  await rm(dest, { recursive: true, force: true });
+  await cp(src, dest, { recursive: true });
 }
 
 console.log(`[rutiva] landing copiada a ${landing}`);
