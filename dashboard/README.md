@@ -22,7 +22,7 @@ Todas están implementadas y conectadas a la API real:
 
 | Ruta | Sección | Qué permite |
 | --- | --- | --- |
-| `#/` | Panel | KPIs, semana, camiones en ruta, licencia y actividad |
+| `#/` | Panel | KPIs, semana, camiones en ruta y actividad |
 | `#/mapa` | Mapa en vivo | última posición GPS por camión (Leaflet/OpenStreetMap), refresco cada 10 s |
 | `#/rutas` | Rutas | crear ruta, manifiesto (agregar/quitar ítems, importar CSV), despachar |
 | `#/productos` | Productos | catálogo, alta/edición, importar CSV/Excel, plantilla, etiquetas QR |
@@ -60,7 +60,6 @@ src/
     rs-stats.tsx              KPIs (camiones en ruta, cumplimiento, ítems, alertas)
     rs-weekly-chart.tsx       gráfico de entregas/rechazos/cargas (recharts)
     rs-trucks-table.tsx       camiones en ruta hoy (live-map)
-    rs-license-card.tsx       estado de la licencia
     rs-activity.tsx           actividad reciente (escaneos)
     page-header.tsx           cabecera de página y tarjeta de datos
     app-shell.tsx             layout con barra lateral y cabecera

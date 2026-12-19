@@ -24,7 +24,7 @@ export function RsTrucksTable({ liveMap }: { liveMap: LiveMap }) {
 	const trucks = liveMap.trucks;
 
 	return (
-		<DashboardCard className="gap-0 md:col-span-2">
+		<DashboardCard className="gap-0 md:col-span-2 lg:col-span-3">
 			<CardHeader className="border-b">
 				<CardTitle>Camiones en ruta hoy</CardTitle>
 				<CardDescription>Avance por vehículo y última señal GPS.</CardDescription>

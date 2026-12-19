@@ -20,7 +20,7 @@ export function RsActivity({ activity }: { activity: ActivityRow[] }) {
 	const items = activity.slice(0, 6);
 
 	return (
-		<DashboardCard className="gap-0">
+		<DashboardCard className="gap-0 md:col-span-2 lg:col-span-1">
 			<CardHeader className="border-b">
 				<CardTitle>Actividad reciente</CardTitle>
 				<CardDescription>Últimos escaneos registrados.</CardDescription>
