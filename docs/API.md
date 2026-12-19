@@ -58,7 +58,7 @@ Códigos relevantes:
   "pin": "3456",
   "device_uuid": "…",
   "platform": "android",
-  "app_version": "1.0.1"
+  "app_version": "1.0.2"
 }
 ```
 

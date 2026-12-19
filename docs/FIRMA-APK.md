@@ -66,8 +66,8 @@ Debe mostrar `CN=RutaScan`. Si dice `CN=Android Debug`, **no publique** ese APK.
 
 ## Publicar en GitHub Releases
 
-Los APK firmados también se publican como assets del release `v1.0.1` en
-<https://github.com/Manolodios/rutascan/releases/tag/v1.0.1>. Para actualizarlos:
+Los APK firmados también se publican como assets del release `v1.0.2` en
+<https://github.com/Manolodios/rutascan/releases/tag/v1.0.2>. Para actualizarlos:
 
 1. Compile y verifique la firma (arriba).
 2. Entre al release en GitHub → **Edit** → borre los assets viejos.
