@@ -46,7 +46,7 @@ export function Hero() {
 
             <ul className="flex flex-wrap gap-x-6 gap-y-3 text-[15px] font-medium text-white lg:col-span-5 lg:justify-end lg:pb-1">
               <li>30 días de prueba</li>
-              <li>Sin contrato</li>
+              <li>Sin permanencia</li>
               <li>Pago por WhatsApp</li>
             </ul>
           </div>

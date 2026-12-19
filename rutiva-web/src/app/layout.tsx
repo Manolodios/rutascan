@@ -4,7 +4,7 @@ import "./globals.css";
 const siteUrl = "https://rutascan.onrender.com";
 const title = "Rutiva — La ruta sigue, con o sin señal";
 const description =
-  "Control de rutas y entregas para distribuidoras en Venezuela. Escaneo QR sin señal, mapa en vivo y reportes en Excel. Desde $15 por camión al mes. 30 días de prueba, sin contrato.";
+  "Control de rutas y entregas para distribuidoras en Venezuela. Escaneo QR sin señal, mapa en vivo y reportes en Excel. Desde $15 por camión al mes. 30 días de prueba, sin permanencia.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

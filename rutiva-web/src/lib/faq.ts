@@ -22,7 +22,7 @@ export const faqs: FaqItem[] = [
   },
   {
     q: "¿Cuánto cuesta y cómo se paga?",
-    a: "Desde $15 por camión al mes, con un mínimo de $30/mes. Desde 10 camiones, $12 por camión. Son 30 días de prueba, sin contrato, y el pago se coordina por WhatsApp.",
+    a: "Desde $15 por camión al mes, con un mínimo de $30/mes. Desde 10 camiones, $12 por camión. Son 30 días de prueba, sin permanencia, y el pago se coordina por WhatsApp.",
   },
   {
     q: "¿Puedo exportar mis reportes?",

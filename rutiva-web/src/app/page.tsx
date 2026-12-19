@@ -26,7 +26,7 @@ const softwareJsonLd = {
     price: `${PRICING.perTruck}.00`,
     priceCurrency: "USD",
     description:
-      "Por camión al mes. Mínimo $30/mes. Desde 10 camiones, $12 por camión. 30 días de prueba, sin contrato.",
+      "Por camión al mes. Mínimo $30/mes. Desde 10 camiones, $12 por camión. 30 días de prueba, sin permanencia.",
     url: `${SITE_URL}/#precios`,
   },
   featureList: [

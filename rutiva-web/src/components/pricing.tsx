@@ -48,7 +48,7 @@ export function Pricing() {
         <div className="mt-8 grid gap-8 md:mt-12 md:grid-cols-12 md:items-start">
           <div className="md:col-span-6">
             <p className="max-w-[46ch] text-lg leading-relaxed text-ink md:text-xl">
-              Cada mes, mínimo $30. Desde 10 camiones, $12 por camión. 30 días de prueba, sin contrato y pago por WhatsApp. La app Android y el panel web están incluidos.
+              Cada mes, mínimo $30. Desde 10 camiones, $12 por camión. 30 días de prueba, sin permanencia y pago por WhatsApp. La app Android y el panel web están incluidos.
             </p>
 
             <p className="mt-6 text-sm font-semibold uppercase tracking-[0.16em] text-ink">
@@ -160,7 +160,7 @@ export function Pricing() {
                 <span className="mt-1 block text-sm text-muted">{hint}</span>
               </output>
               <p className="mt-5 border-t border-ink/10 pt-4 text-sm font-medium text-ink">
-                30 días de prueba · Sin contrato · Pago por WhatsApp
+                30 días de prueba · Sin permanencia · Pago por WhatsApp
               </p>
             </div>
           </div>
