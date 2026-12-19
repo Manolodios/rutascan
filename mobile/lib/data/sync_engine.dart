@@ -9,10 +9,12 @@ import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/config.dart';
+import '../services/device_clock.dart';
 import '../services/location_service.dart';
 import 'api_client.dart';
 import 'local_db.dart';
 import 'models.dart';
+import 'permit_verifier.dart';
 import 'queue_owner.dart';
 
 /// Offline-first synchronization engine.
@@ -49,6 +51,10 @@ class SyncEngine extends ChangeNotifier {
   int podPendingCount = 0;
   DateTime? lastSyncAt;
   String? lastSyncError;
+
+  /// Called whenever a license error surfaces while scanning or syncing, so
+  /// the global UI guard can block the app immediately.
+  void Function(ApiException error)? onLicenseError;
 
   bool get hasPending => pendingCount > 0 || podPendingCount > 0;
 
@@ -157,8 +163,12 @@ class SyncEngine extends ChangeNotifier {
           productDescription: response['product_description'] as String?,
         );
       } on ApiException catch (e) {
-        // Business rule/license errors must reach the UI; connectivity,
-        // throttling and 5xx errors are retried through the local queue.
+        if (e.isLicense) {
+          _reportLicenseError(e);
+          rethrow;
+        }
+        // Business rule errors must reach the UI; connectivity, throttling
+        // and 5xx errors are retried through the local queue.
         if (!e.isTransient) rethrow;
         if (e.isNetwork) {
           _online = false;
@@ -167,6 +177,7 @@ class SyncEngine extends ChangeNotifier {
       }
     }
 
+    await _ensureOfflinePermit();
     await db.enqueuePendingScan(pending, owner: owner);
     await refreshCounters();
     _scheduleRetry();
@@ -235,6 +246,10 @@ class SyncEngine extends ChangeNotifier {
           rethrow;
         }
       } on ApiException catch (e) {
+        if (e.isLicense) {
+          _reportLicenseError(e);
+          rethrow;
+        }
         if (!e.isTransient) rethrow;
         if (e.isNetwork) {
           _online = false;
@@ -243,6 +258,7 @@ class SyncEngine extends ChangeNotifier {
       }
     }
 
+    await _ensureOfflinePermit();
     final path = await _storePodFile(scanUuid, kind, bytes);
     if (path == null) {
       throw ApiException(
@@ -295,6 +311,7 @@ class SyncEngine extends ChangeNotifier {
       _cancelRetry();
     } on ApiException catch (e) {
       _recordServerError(e);
+      if (e.isLicense) _reportLicenseError(e);
       if (e.isNetwork) {
         _online = false;
       }
@@ -433,11 +450,37 @@ class SyncEngine extends ChangeNotifier {
         }
         if (e.isTransient) rethrow;
         // License/other server error: stop draining, keep the file.
+        if (e.isLicense) _reportLicenseError(e);
         _recordServerError(e);
         break;
       }
     }
     return contacted;
+  }
+
+  /// Refuses to keep working offline once the grace permit is no longer
+  /// valid (expired or based on a tampered clock). Online calls are still
+  /// validated directly by the server.
+  Future<void> _ensureOfflinePermit() async {
+    final permit = await PermitVerifier(
+      session: api.session,
+      clock: DeviceClock.system(),
+    ).check();
+    if (permit.isValid) return;
+    final error = ApiException(
+      statusCode: 402,
+      code: 'OFFLINE_PERMIT_EXPIRED',
+      detail: permit.failure == PermitFailure.clockTampered
+          ? 'El reloj del dispositivo fue alterado. Conéctese a internet para revalidar la licencia.'
+          : 'Sin conexión y sin permiso offline vigente. Conéctese a internet para validar la licencia.',
+    );
+    _reportLicenseError(error);
+    throw error;
+  }
+
+  void _reportLicenseError(ApiException error) {
+    if (!error.isLicense) return;
+    onLicenseError?.call(error);
   }
 
   void _recordServerError(ApiException e) {

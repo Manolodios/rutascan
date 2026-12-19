@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../core/config.dart';
+import '../services/device_clock.dart';
 import 'models.dart';
 
 /// Persistent session: license key, device UUID, JWT pair and the cached
@@ -28,6 +29,12 @@ class SessionStore {
   static const _kLastLicenseCheck = 'rs_last_license_check';
   static const _kServerUrl = 'rs_server_url';
   static const _kThemeMode = 'rs_theme_mode';
+  static const _kClockServerUtc = 'rs_clock_server_utc';
+  static const _kClockElapsedMs = 'rs_clock_elapsed_ms';
+  static const _kClockBootCount = 'rs_clock_boot_count';
+  static const _kClockOffsetMs = 'rs_clock_offset_ms';
+  static const _kClockHighWater = 'rs_clock_high_water';
+  static const _kDeviceWallHighWater = 'rs_device_wall_high_water';
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
@@ -43,6 +50,20 @@ class SessionStore {
   String? graceToken;
   DateTime? graceExpiresAt;
   DateTime? lastLicenseCheckAt;
+
+  /// Clock anchors established by the last successful heartbeat:
+  /// * [clockServerUtc] + [clockElapsedMs] + [clockBootCount]: server time at
+  ///   a given monotonic reading (valid only while the same boot is running).
+  /// * [clockOffsetMs]: server UTC minus device wall clock at that heartbeat.
+  /// * [clockHighWaterUtc] / [deviceWallHighWaterUtc]: furthest effective
+  ///   server time and device wall time observed, to detect clock rollbacks
+  ///   across restarts.
+  DateTime? clockServerUtc;
+  int? clockElapsedMs;
+  int? clockBootCount;
+  int? clockOffsetMs;
+  DateTime? clockHighWaterUtc;
+  DateTime? deviceWallHighWaterUtc;
 
   /// Custom backend address; `null` means "use the compiled default".
   String? serverUrl;
@@ -90,6 +111,12 @@ class SessionStore {
     lastLicenseCheckAt = _parseDate(await _read(_kLastLicenseCheck));
     serverUrl = await _read(_kServerUrl);
     themeMode = await _read(_kThemeMode);
+    clockServerUtc = _parseDate(await _read(_kClockServerUtc));
+    clockElapsedMs = _parseInt(await _read(_kClockElapsedMs));
+    clockBootCount = _parseInt(await _read(_kClockBootCount));
+    clockOffsetMs = _parseInt(await _read(_kClockOffsetMs));
+    clockHighWaterUtc = _parseDate(await _read(_kClockHighWater));
+    deviceWallHighWaterUtc = _parseDate(await _read(_kDeviceWallHighWater));
   }
 
   Future<void> setLicenseKey(String value) async {
@@ -178,7 +205,15 @@ class SessionStore {
   }
 
   /// Applies the body of POST /api/v1/mobile/heartbeat.
-  Future<void> saveHeartbeat(Map<String, dynamic> response) async {
+  ///
+  /// [deviceNow] and [reading] anchor the server clock: the server's
+  /// `server_time_utc` is paired with the device's wall clock and monotonic
+  /// clock so offline expiry cannot be stretched by moving the clock.
+  Future<void> saveHeartbeat(
+    Map<String, dynamic> response, {
+    MonotonicReading? reading,
+    DateTime? deviceNow,
+  }) async {
     final licRaw = response['license'];
     if (licRaw is Map<String, dynamic>) {
       licenseStatus = licRaw['subscription_status'] as String?;
@@ -196,8 +231,53 @@ class SessionStore {
         await _write(_kGraceExpiresAt, graceExpiresAt!.toIso8601String());
       }
     }
+    final serverTime =
+        _parseDate((response['server_time_utc'] ?? '') as String);
+    if (serverTime != null) {
+      final device = (deviceNow ?? DateTime.now()).toUtc();
+      clockServerUtc = serverTime;
+      clockElapsedMs = reading?.elapsedMs;
+      clockBootCount = reading?.bootCount;
+      clockOffsetMs = serverTime.difference(device).inMilliseconds;
+      clockHighWaterUtc = serverTime;
+      deviceWallHighWaterUtc = device;
+      await _write(_kClockServerUtc, serverTime.toIso8601String());
+      await _write(_kClockElapsedMs, clockElapsedMs?.toString());
+      await _write(_kClockBootCount, clockBootCount?.toString());
+      await _write(_kClockOffsetMs, clockOffsetMs?.toString());
+      await _write(_kClockHighWater, serverTime.toIso8601String());
+      await _write(_kDeviceWallHighWater, device.toIso8601String());
+    }
     lastLicenseCheckAt = DateTime.now().toUtc();
     await _write(_kLastLicenseCheck, lastLicenseCheckAt!.toIso8601String());
+  }
+
+  /// Persists the highest server/device times observed so a later clock
+  /// rollback (even after a reboot) is detected offline.
+  Future<void> recordClockHighWater({
+    DateTime? serverUtc,
+    DateTime? deviceWallUtc,
+  }) async {
+    if (serverUtc != null &&
+        (clockHighWaterUtc == null ||
+            serverUtc.toUtc().isAfter(clockHighWaterUtc!.toUtc()))) {
+      clockHighWaterUtc = serverUtc.toUtc();
+      await _write(
+        _kClockHighWater,
+        clockHighWaterUtc!.toIso8601String(),
+      );
+    }
+    if (deviceWallUtc != null &&
+        (deviceWallHighWaterUtc == null ||
+            deviceWallUtc
+                .toUtc()
+                .isAfter(deviceWallHighWaterUtc!.toUtc()))) {
+      deviceWallHighWaterUtc = deviceWallUtc.toUtc();
+      await _write(
+        _kDeviceWallHighWater,
+        deviceWallHighWaterUtc!.toIso8601String(),
+      );
+    }
   }
 
   /// Clears the authenticated session but keeps license key + device UUID so
@@ -211,6 +291,12 @@ class SessionStore {
     graceExpiresAt = null;
     licenseStatus = null;
     licenseJson = null;
+    clockServerUtc = null;
+    clockElapsedMs = null;
+    clockBootCount = null;
+    clockOffsetMs = null;
+    clockHighWaterUtc = null;
+    deviceWallHighWaterUtc = null;
     await _delete(_kAccessToken);
     await _delete(_kRefreshToken);
     await _delete(_kAccessExpiresAt);
@@ -219,6 +305,12 @@ class SessionStore {
     await _delete(_kGraceExpiresAt);
     await _delete(_kLicenseStatus);
     await _delete(_kLicenseJson);
+    await _delete(_kClockServerUtc);
+    await _delete(_kClockElapsedMs);
+    await _delete(_kClockBootCount);
+    await _delete(_kClockOffsetMs);
+    await _delete(_kClockHighWater);
+    await _delete(_kDeviceWallHighWater);
   }
 
   Future<void> _applyTokenPair(Map<String, dynamic> response) async {
@@ -276,5 +368,10 @@ class SessionStore {
   static DateTime? _parseDate(String? raw) {
     if (raw == null || raw.isEmpty) return null;
     return DateTime.tryParse(raw)?.toUtc();
+  }
+
+  static int? _parseInt(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    return int.tryParse(raw);
   }
 }

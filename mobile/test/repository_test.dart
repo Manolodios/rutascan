@@ -9,6 +9,7 @@ import 'package:rutiva/data/models.dart';
 import 'package:rutiva/data/queue_owner.dart';
 import 'package:rutiva/data/repository.dart';
 import 'package:rutiva/data/session_store.dart';
+import 'package:rutiva/services/device_clock.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 SessionStore _sessionFor(QueueOwner owner) {
@@ -98,5 +99,53 @@ void main() {
       offlineRepository().fetchManifest(),
       throwsA(isA<ApiException>()),
     );
+  });
+
+  test('sendHeartbeat guarda la hora del servidor y el ancla monotónica',
+      () async {
+    final server = DateTime.now().toUtc().subtract(const Duration(seconds: 5));
+    final repository = Repository(
+      api: ApiClient(
+        session,
+        MockClient(
+          (request) async => http.Response(
+            jsonEncode({
+              'server_time_utc': server.toIso8601String(),
+              'license': {
+                'license_key': 'RUTA-TEST-A',
+                'company_name': 'Empresa',
+                'subscription_status': 'ACTIVE',
+                'expiration_date': '2027-01-15',
+                'days_remaining': 25,
+                'expiring_soon': false,
+                'expired': false,
+                'max_trucks': 12,
+                'active_devices': 1,
+                'device_ttl_days': 14,
+              },
+              'grace_token': 'grace-nuevo',
+              'grace_expires_at':
+                  server.add(const Duration(days: 3)).toIso8601String(),
+            }),
+            200,
+          ),
+        ),
+      ),
+      session: session,
+      db: db,
+      clock: DeviceClock(
+        read: () async =>
+            const MonotonicReading(elapsedMs: 12345, bootCount: 4),
+      ),
+    );
+
+    final heartbeat = await repository.sendHeartbeat();
+
+    expect(heartbeat.serverTimeUtc, server.toIso8601String());
+    expect(session.clockServerUtc, server);
+    expect(session.clockElapsedMs, 12345);
+    expect(session.clockBootCount, 4);
+    expect(session.clockOffsetMs, isNotNull);
+    expect(session.graceExpiresAt, server.add(const Duration(days: 3)));
   });
 }

@@ -62,6 +62,15 @@ SessionStore _sessionFor(QueueOwner owner) {
     fullName: 'Conductor',
     role: 'DRIVER',
   );
+  session.licenseStatus = 'ACTIVE';
+  session.graceExpiresAt =
+      DateTime.now().toUtc().add(const Duration(days: 3));
+  session.clockServerUtc = null;
+  session.clockElapsedMs = null;
+  session.clockBootCount = null;
+  session.clockOffsetMs = null;
+  session.clockHighWaterUtc = null;
+  session.deviceWallHighWaterUtc = null;
   return session;
 }
 
@@ -129,6 +138,8 @@ void main() {
     session.accessToken = null;
     session.refreshToken = null;
     session.user = null;
+    session.licenseStatus = null;
+    session.graceExpiresAt = null;
   });
 
   test('flush parte la cola en lotes de 100 y la drena completa', () async {
@@ -709,6 +720,99 @@ void main() {
     stored = (await db.pendingScans(owner: owner, includeFailed: true)).single;
     expect(stored.failed, isTrue);
     expect(stored.attemptCount, 2);
+  });
+
+  test('un 402 al escanear avisa al guardia y no encola el escaneo', () async {
+    final seen = <ApiException>[];
+    final sync = SyncEngine(
+      api: ApiClient(
+        session,
+        MockClient(
+          (request) async => http.Response(
+            jsonEncode({
+              'detail': 'Licencia vencida. Renueve para continuar operando.',
+              'code': 'SUBSCRIPTION_EXPIRED',
+            }),
+            402,
+          ),
+        ),
+      ),
+      db: db,
+    );
+    sync.onLicenseError = seen.add;
+
+    await expectLater(
+      sync.submitScan(
+        qrCode: 'QR-1',
+        action: 'DELIVER',
+        location: _location(),
+      ),
+      throwsA(
+        isA<ApiException>().having((e) => e.code, 'code', 'SUBSCRIPTION_EXPIRED'),
+      ),
+    );
+
+    expect(seen, hasLength(1));
+    expect(await db.countPending(owner), 0);
+  });
+
+  test('sin permiso offline vigente no encola escaneos nuevos', () async {
+    session.graceExpiresAt =
+        DateTime.now().toUtc().subtract(const Duration(minutes: 1));
+    final seen = <ApiException>[];
+    final sync = SyncEngine(
+      api: ApiClient(
+        session,
+        MockClient((request) async {
+          throw http.ClientException('sin red');
+        }),
+      ),
+      db: db,
+    );
+    sync.onLicenseError = seen.add;
+
+    await expectLater(
+      sync.submitScan(
+        qrCode: 'QR-1',
+        action: 'DELIVER',
+        location: _location(),
+      ),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.statusCode, 'statusCode', 402)
+            .having((e) => e.code, 'code', 'OFFLINE_PERMIT_EXPIRED'),
+      ),
+    );
+
+    expect(seen, hasLength(1));
+    expect(await db.countPending(owner), 0);
+  });
+
+  test('un 402 en flush avisa al guardia y conserva la cola', () async {
+    final seen = <ApiException>[];
+    final sync = SyncEngine(
+      api: ApiClient(
+        session,
+        MockClient(
+          (request) async => http.Response(
+            jsonEncode({
+              'detail': 'Suscripción suspendida.',
+              'code': 'SUBSCRIPTION_SUSPENDED',
+            }),
+            402,
+          ),
+        ),
+      ),
+      db: db,
+    );
+    sync.onLicenseError = seen.add;
+    await db.enqueuePendingScan(_scan('scan-402'), owner: owner);
+
+    await sync.flush(manual: true);
+
+    expect(seen, isNotEmpty);
+    expect(seen.single.statusCode, 402);
+    expect(await db.countPending(owner), 1);
   });
 
   test('isTransient clasifica red, throttling y errores 5xx', () {

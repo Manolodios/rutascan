@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../services/device_clock.dart';
 import 'api_client.dart';
 import 'local_db.dart';
 import 'models.dart';
@@ -12,11 +13,13 @@ class Repository {
     required this.api,
     required this.session,
     required this.db,
-  });
+    DeviceClock? clock,
+  }) : clock = clock ?? DeviceClock.system();
 
   final ApiClient api;
   final SessionStore session;
   final LocalDb db;
+  final DeviceClock clock;
 
   Future<void> login({
     required String licenseKey,
@@ -26,6 +29,14 @@ class Repository {
     await session.setLicenseKey(licenseKey);
     final response = await api.login(cedula: cedula, pin: pin);
     await session.saveLogin(response);
+    // Anchor the server clock right away so a later offline run cannot be
+    // stretched by moving the device clock. Best effort: login already
+    // succeeded and the periodic guard will retry.
+    try {
+      await sendHeartbeat();
+    } catch (_) {
+      // ignore
+    }
   }
 
   /// Today's manifest. Falls back to the last cached copy when offline.
@@ -49,11 +60,21 @@ class Repository {
     }
   }
 
-  /// Online heartbeat: renews the 3-day offline grace permit and refreshes
-  /// the cached license snapshot.
+  /// Online heartbeat: renews the 3-day offline grace permit, refreshes the
+  /// cached license snapshot and anchors the server clock.
   Future<HeartbeatResult> sendHeartbeat() async {
     final response = await api.postJson('/api/v1/mobile/heartbeat');
-    await session.saveHeartbeat(response);
+    MonotonicReading? reading;
+    try {
+      reading = await clock.read();
+    } catch (_) {
+      reading = null;
+    }
+    await session.saveHeartbeat(
+      response,
+      reading: reading,
+      deviceNow: DateTime.now().toUtc(),
+    );
     return HeartbeatResult.fromJson(response);
   }
 }

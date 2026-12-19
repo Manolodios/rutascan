@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rutiva/core/config.dart';
 import 'package:rutiva/data/models.dart';
 import 'package:rutiva/data/session_store.dart';
+import 'package:rutiva/services/device_clock.dart';
 
 StoredUser _user() => StoredUser(
       id: 'user-1',
@@ -23,6 +24,12 @@ void main() {
     session.licenseStatus = 'ACTIVE';
     session.graceToken = 'grace-1';
     session.serverUrl = null;
+    session.clockServerUtc = null;
+    session.clockElapsedMs = null;
+    session.clockBootCount = null;
+    session.clockOffsetMs = null;
+    session.clockHighWaterUtc = null;
+    session.deviceWallHighWaterUtc = null;
   });
 
   tearDown(() {
@@ -35,6 +42,56 @@ void main() {
     session.graceToken = null;
     session.graceExpiresAt = null;
     session.serverUrl = null;
+    session.clockServerUtc = null;
+    session.clockElapsedMs = null;
+    session.clockBootCount = null;
+    session.clockOffsetMs = null;
+    session.clockHighWaterUtc = null;
+    session.deviceWallHighWaterUtc = null;
+  });
+
+  test('saveHeartbeat fija las anclas del reloj del servidor', () async {
+    final server = DateTime.utc(2026, 12, 19, 12);
+    final device = server.subtract(const Duration(minutes: 5));
+
+    await session.saveHeartbeat(
+      {
+        'server_time_utc': server.toIso8601String(),
+        'license': {'subscription_status': 'ACTIVE'},
+        'grace_token': 'grace-2',
+        'grace_expires_at':
+            server.add(const Duration(days: 3)).toIso8601String(),
+      },
+      reading: const MonotonicReading(elapsedMs: 5000, bootCount: 9),
+      deviceNow: device,
+    );
+
+    expect(session.clockServerUtc, server);
+    expect(session.clockElapsedMs, 5000);
+    expect(session.clockBootCount, 9);
+    expect(session.clockOffsetMs, const Duration(minutes: 5).inMilliseconds);
+    expect(session.clockHighWaterUtc, server);
+    expect(session.deviceWallHighWaterUtc, device);
+    expect(session.graceExpiresAt, server.add(const Duration(days: 3)));
+  });
+
+  test('logout borra las anclas del reloj de la sesión', () async {
+    final server = DateTime.utc(2026, 12, 19, 12);
+    session.clockServerUtc = server;
+    session.clockElapsedMs = 5000;
+    session.clockBootCount = 9;
+    session.clockOffsetMs = 0;
+    session.clockHighWaterUtc = server;
+    session.deviceWallHighWaterUtc = server;
+
+    await session.logout();
+
+    expect(session.clockServerUtc, isNull);
+    expect(session.clockElapsedMs, isNull);
+    expect(session.clockBootCount, isNull);
+    expect(session.clockOffsetMs, isNull);
+    expect(session.clockHighWaterUtc, isNull);
+    expect(session.deviceWallHighWaterUtc, isNull);
   });
 
   test('guardar la misma dirección conserva la sesión', () async {

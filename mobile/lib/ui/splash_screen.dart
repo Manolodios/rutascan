@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../data/api_client.dart';
 import '../data/models.dart';
+import '../data/permit_verifier.dart';
 import '../data/repository.dart';
 import '../data/session_store.dart';
 import '../data/sync_engine.dart';
+import '../services/device_clock.dart';
 import 'home_screen.dart';
 import 'login_screen.dart';
 
@@ -35,6 +37,7 @@ class SplashScreen extends StatefulWidget {
 enum SplashBlockReason {
   none,
   offlineNoPermit,
+  clockTampered,
   license,
   sessionExpired,
   serverUnavailable,
@@ -84,8 +87,15 @@ class _SplashScreenState extends State<SplashScreen> {
     }
 
     if (widget.session.offlinePermitValid) {
-      _goHome();
-      return;
+      final permit = await PermitVerifier(
+        session: widget.session,
+        clock: DeviceClock.system(),
+      ).check();
+      if (!mounted) return;
+      if (permit.isValid) {
+        _goHome();
+        return;
+      }
     }
 
     try {
@@ -94,14 +104,26 @@ class _SplashScreenState extends State<SplashScreen> {
       _goHome();
     } on ApiException catch (e) {
       if (!mounted) return;
+      final permit = await PermitVerifier(
+        session: widget.session,
+        clock: DeviceClock.system(),
+      ).check();
+      if (!mounted) return;
+      var blocked = splashBlockReasonFor(e);
+      if (blocked == SplashBlockReason.offlineNoPermit &&
+          permit.failure == PermitFailure.clockTampered) {
+        blocked = SplashBlockReason.clockTampered;
+      }
       setState(() {
         _checking = false;
-        _blocked = splashBlockReasonFor(e);
+        _blocked = blocked;
         _blockedMessage = switch (_blocked) {
           SplashBlockReason.sessionExpired =>
             'La sesión venció. Inicie sesión nuevamente.',
           SplashBlockReason.offlineNoPermit =>
             'Sin conexión y sin permiso offline vigente. Conéctese a internet para validar la licencia.',
+          SplashBlockReason.clockTampered =>
+            'El reloj del dispositivo fue alterado. Conéctese a internet y reintente para revalidar la licencia.',
           SplashBlockReason.license => e.detail,
           SplashBlockReason.serverUnavailable =>
             'El servidor no responde en este momento. Intente de nuevo en unos minutos.',
@@ -208,6 +230,7 @@ class _SplashScreenState extends State<SplashScreen> {
                         switch (_blocked) {
                           SplashBlockReason.license => Icons.verified_user,
                           SplashBlockReason.sessionExpired => Icons.lock_clock,
+                          SplashBlockReason.clockTampered => Icons.schedule,
                           SplashBlockReason.serverUnavailable =>
                             Icons.cloud_off_rounded,
                           _ => Icons.wifi_off,
@@ -222,6 +245,7 @@ class _SplashScreenState extends State<SplashScreen> {
                         switch (_blocked) {
                           SplashBlockReason.license => 'Licencia no disponible',
                           SplashBlockReason.sessionExpired => 'Sesión vencida',
+                          SplashBlockReason.clockTampered => 'Reloj alterado',
                           SplashBlockReason.serverUnavailable =>
                             'Servidor no disponible',
                           _ => 'Sin conexión',

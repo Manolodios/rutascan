@@ -23,6 +23,12 @@ class ApiClient {
   final SessionStore session;
   final http.Client _client;
   ApiException? _lastRefreshError;
+  bool _suppressLicenseNotifications = false;
+
+  /// Called for every server license error (402, INVALID_LICENSE_KEY,
+  /// DEVICE_LIMIT_REACHED, SUBSCRIPTION_*). The app wires this to the global
+  /// license guard so the UI blocks no matter which call triggered it.
+  void Function(ApiException error)? onLicenseError;
 
   Uri _uri(String path) => Uri.parse('${session.effectiveServerUrl}$path');
 
@@ -80,22 +86,30 @@ class ApiClient {
           '/auth/logout',
           body: {'refresh_token': session.refreshToken},
         );
+    // Signing out must never be blocked by a license error from the logout
+    // call itself; the caller still clears the local session.
+    final previous = _suppressLicenseNotifications;
+    _suppressLicenseNotifications = true;
     try {
-      await revoke();
-      return true;
-    } on ApiException catch (e) {
-      // Access token expired: refresh once and retry the revocation.
-      if (e.isAuth && await _refreshTokens()) {
-        try {
-          await revoke();
-          return true;
-        } catch (_) {
-          return false;
+      try {
+        await revoke();
+        return true;
+      } on ApiException catch (e) {
+        // Access token expired: refresh once and retry the revocation.
+        if (e.isAuth && await _refreshTokens()) {
+          try {
+            await revoke();
+            return true;
+          } catch (_) {
+            return false;
+          }
         }
+        return false;
+      } catch (_) {
+        return false;
       }
-      return false;
-    } catch (_) {
-      return false;
+    } finally {
+      _suppressLicenseNotifications = previous;
     }
   }
 
@@ -263,12 +277,16 @@ class ApiClient {
       message = 'Error del servidor ($status).';
     }
 
-    throw ApiException(
+    final error = ApiException(
       statusCode: status,
       code: code ?? 'HTTP_$status',
       detail: message,
       retryAfterSeconds: (payload?['retry_after'] as num?)?.toInt(),
     );
+    if (error.isLicense && !_suppressLicenseNotifications) {
+      onLicenseError?.call(error);
+    }
+    throw error;
   }
 
   String _networkMessage(Object error) {
