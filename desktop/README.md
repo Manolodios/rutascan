@@ -8,7 +8,8 @@ arranca el backend automáticamente y lo apaga al cerrar.
 1. Comprueba si el backend ya responde en `http://127.0.0.1:8000/health`.
    Si no responde, lo arranca con el `.venv` del proyecto.
 2. Muestra la pantalla de carga y luego abre el panel web en
-   `http://127.0.0.1:8000/app/` (el landing público vive en `/`).
+   `http://127.0.0.1:8000/app/` (el landing público vive en `/`). Antes limpia
+   la caché HTTP de Electron para mostrar siempre el panel recién compilado.
 3. Acepta `--remote-debugging-port=9222` (útil para verificar qué URL cargó).
 
 Los enlaces internos (secciones del panel) se abren en la misma ventana; las

@@ -7,7 +7,7 @@
  * La carpeta del proyecto se detecta sola (ver findProject): no hay
  * ninguna ruta escrita a mano en este archivo.
  */
-const { app, BrowserWindow, Menu, shell } = require('electron');
+const { app, BrowserWindow, Menu, shell, session } = require('electron');
 const { spawn } = require('child_process');
 const path = require('path');
 const http = require('http');
@@ -208,9 +208,12 @@ if (!app.requestSingleInstanceLock()) {
     }
   });
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     if (process.platform === 'win32') app.setAppUserModelId('Rutiva');
     Menu.setApplicationMenu(null);
+    // El panel se actualiza con cada build: limpia la cache HTTP para no
+    // seguir cargando el index.html/assets viejos guardados por Electron.
+    await session.defaultSession.clearCache().catch(() => {});
     healthCheck((ok) => {
       if (!ok) startServer();
       createWindow();

@@ -197,6 +197,18 @@ def create_app() -> FastAPI:
             response.headers.setdefault(
                 "Strict-Transport-Security", "max-age=15552000; includeSubDomains"
             )
+        # El HTML del panel y del landing debe revalidarse en cada carga para
+        # que un despliegue nuevo no quede oculto por la caché (p. ej. Electron
+        # guardaba el index.html anterior y seguía pidiendo los assets viejos).
+        # Los assets con hash de Vite/Next sí pueden cachearse para siempre.
+        if request.method in ("GET", "HEAD"):
+            path = request.url.path
+            if path.startswith("/app/assets/") or path.startswith("/_next/static/"):
+                response.headers.setdefault(
+                    "Cache-Control", "public, max-age=31536000, immutable"
+                )
+            elif path in ("/", "/index.html", "/app", "/app/", "/app/index.html"):
+                response.headers.setdefault("Cache-Control", "no-cache")
         return response
 
     # --- exception handlers: uniform {detail, code} envelope -------------------

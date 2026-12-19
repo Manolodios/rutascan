@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from fastapi.testclient import TestClient
 
 from app.main import create_app
@@ -29,6 +31,37 @@ def test_app_without_slash_redirects():
     response = client.get("/app", follow_redirects=False)
     assert response.status_code in (307, 308)
     assert response.headers["location"].endswith("/app/")
+
+
+def test_panel_html_revalidates_and_hashed_assets_are_immutable():
+    """Un deploy nuevo debe verse aunque Electron/browser tenga caché vieja."""
+    client = TestClient(create_app())
+    panel = client.get("/app/")
+    assert panel.headers["cache-control"] == "no-cache"
+    assets = sorted(set(re.findall(r"/app/assets/[A-Za-z0-9_.-]+", panel.text)))
+    assert assets, "el HTML del panel debe referenciar assets con hash"
+    for path in assets:
+        asset = client.get(path)
+        assert asset.status_code == 200
+        assert (
+            asset.headers["cache-control"]
+            == "public, max-age=31536000, immutable"
+        )
+
+
+def test_landing_html_revalidates_and_next_static_is_immutable():
+    client = TestClient(create_app())
+    landing = client.get("/")
+    assert landing.headers["cache-control"] == "no-cache"
+    chunks = sorted(set(re.findall(r"/_next/static/[A-Za-z0-9_./-]+", landing.text)))
+    assert chunks, "el landing debe referenciar chunks estáticos de Next"
+    chunk = next((path for path in chunks if path.endswith(".js")), chunks[0])
+    asset = client.get(chunk)
+    assert asset.status_code == 200
+    assert (
+        asset.headers["cache-control"]
+        == "public, max-age=31536000, immutable"
+    )
 
 
 def test_csp_allows_openstreetmap_tile_subdomains():
